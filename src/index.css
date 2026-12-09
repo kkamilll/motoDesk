@@ -1,0 +1,192 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --app-bg: #f3f5f9;
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply text-slate-900 min-h-screen font-sans selection:bg-brand-500 selection:text-white;
+    background-color: var(--app-bg);
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    @apply outline-none ring-2 ring-brand-500/40 ring-offset-1;
+  }
+
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
+
+  input,
+  select,
+  textarea {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #9aa4b5;
+  }
+}
+
+/* ===== Tło panelu: delikatna poświata w kolorach marki ===== */
+.app-shell {
+  background-color: var(--app-bg);
+  background-image:
+    radial-gradient(1100px 520px at 100% -10%, rgba(249, 99, 31, 0.07), transparent 60%),
+    radial-gradient(900px 480px at -10% 110%, rgba(56, 89, 160, 0.06), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* ===== Karty: miękkie, wielowarstwowe cienie (niska specyficzność —
+   własne klasy shadow-* w komponentach nadal wygrywają) ===== */
+:where(.bg-white.rounded-2xl.border),
+:where(.bg-white.rounded-xl.border-slate-200),
+:where(.bg-white.rounded-3xl.border) {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px -6px rgba(15, 23, 42, 0.08);
+}
+:where(.bg-white.rounded-2xl.border.cursor-pointer, .bg-white.rounded-2xl.border[draggable='true']) {
+  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+:where(.bg-white.rounded-2xl.border.cursor-pointer, .bg-white.rounded-2xl.border[draggable='true']):hover {
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 12px 32px -10px rgba(15, 23, 42, 0.18);
+  transform: translateY(-1px);
+}
+
+/* ===== Przyciski główne: połysk + świecący cień (kolor tła i hover bez zmian) ===== */
+:where(button, a).bg-brand-500,
+:where(button, a).bg-brand-600 {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px -8px rgba(230, 74, 12, 0.65);
+}
+:where(button, a).bg-brand-500:not(:disabled):hover,
+:where(button, a).bg-brand-600:not(:disabled):hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 24px -8px rgba(230, 74, 12, 0.7);
+}
+:where(button, a).bg-emerald-600 {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 55%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 16px -8px rgba(5, 150, 105, 0.6);
+}
+:where(button, a).bg-slate-900 {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 55%);
+}
+button:not(:disabled):active {
+  transform: translateY(0.5px);
+}
+
+/* Prevent iOS Safari auto-zoom on form inputs on small mobile screens */
+@media (max-width: 640px) {
+  input:not([type='range']):not([type='checkbox']):not([type='color']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Smukłe, dyskretne paski przewijania */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c3cad6 transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c3cad6;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #98a3b5;
+  background-clip: padding-box;
+}
+
+/* Print Styles */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-page {
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 20mm !important;
+    max-width: 100% !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+/* ===== Animacje (okna, toasty) ===== */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fade-in 0.18s ease-out both;
+}
+.modal-overlay {
+  animation: fade-in 0.18s ease-out both;
+}
+.modal-overlay > * {
+  animation: pop-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-toast-in {
+  animation: toast-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
