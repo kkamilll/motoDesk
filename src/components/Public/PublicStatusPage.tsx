@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { OrderStatus } from '../../types/workshop';
 import { formatCurrency, formatDate, STATUS_CONFIG } from '../../utils/formatters';
+import { apiRequest } from '../../api/client';
 import { LicensePlate } from '../Common/LicensePlate';
 
 interface PublicOrderPayload {
@@ -65,6 +66,17 @@ const TIMELINE_STEPS: OrderStatus[] = [
   'zakonczone'
 ];
 
+/** Krótkie nazwy etapów mieszczące się pod paskiem postępu. */
+const STEP_LABELS: Record<OrderStatus, string> = {
+  nowe: 'Przyjęte',
+  diagnoza: 'Diagnoza',
+  czesci: 'Części',
+  w_trakcie: 'Naprawa',
+  kontrola: 'Kontrola',
+  gotowe: 'Gotowe',
+  zakonczone: 'Wydane'
+};
+
 interface PublicStatusPageProps {
   initialCode: string;
   onBackToLogin: () => void;
@@ -76,17 +88,16 @@ export const PublicStatusPage: React.FC<PublicStatusPageProps> = ({ initialCode,
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [approving, setApproving] = useState(false);
+  const [approveError, setApproveError] = useState<string | null>(null);
 
   const loadOrder = async (code: string) => {
     setLoading(true);
     setError(null);
+    setApproveError(null);
     try {
-      const res = await fetch(`/api/public/track/${encodeURIComponent(code.trim())}`);
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error || 'Nie znaleziono zlecenia.');
-      }
-      const payload = (await res.json()) as PublicOrderPayload;
+      const payload = await apiRequest<PublicOrderPayload>(
+        `/api/public/track/${encodeURIComponent(code.trim())}`
+      );
       setData(payload);
     } catch (err) {
       setData(null);
@@ -105,15 +116,15 @@ export const PublicStatusPage: React.FC<PublicStatusPageProps> = ({ initialCode,
   const handleApprove = async () => {
     if (!data) return;
     setApproving(true);
+    setApproveError(null);
     try {
-      const res = await fetch(`/api/public/track/${encodeURIComponent(data.trackingCode)}/approve`, {
-        method: 'POST',
-        headers: { 'X-Requested-With': 'AutoSerwisPro' }
-      });
-      if (res.ok) {
-        const body = (await res.json()) as { customerApproved: boolean; customerApprovedAt: string };
-        setData(prev => (prev ? { ...prev, ...body } : prev));
-      }
+      const body = await apiRequest<{ customerApproved: boolean; customerApprovedAt: string }>(
+        `/api/public/track/${encodeURIComponent(data.trackingCode)}/approve`,
+        { method: 'POST', body: JSON.stringify({ grandTotal: data.grandTotal }) }
+      );
+      setData(prev => (prev ? { ...prev, ...body } : prev));
+    } catch (err) {
+      setApproveError(err instanceof Error ? err.message : 'Nie udało się zaakceptować kosztorysu.');
     } finally {
       setApproving(false);
     }
@@ -130,7 +141,7 @@ export const PublicStatusPage: React.FC<PublicStatusPageProps> = ({ initialCode,
             className="flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-slate-950 bg-white border border-slate-200 px-3.5 py-2 rounded-xl shadow-sm transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Powrót do logowania</span>
+            <span>Powrót na stronę główną</span>
           </button>
 
           <form
@@ -232,6 +243,10 @@ export const PublicStatusPage: React.FC<PublicStatusPageProps> = ({ initialCode,
               )}
 
               <div className="pt-2">
+                <div className="sm:hidden flex justify-between text-xs mb-2">
+                  <span className="font-bold text-brand-600">{STEP_LABELS[data.status]}</span>
+                  <span className="text-slate-500">Etap {currentStepIndex + 1} z {TIMELINE_STEPS.length}</span>
+                </div>
                 <div className="grid grid-cols-7 gap-1.5">
                   {TIMELINE_STEPS.map((st, idx) => {
                     const done = idx <= currentStepIndex;
@@ -248,7 +263,7 @@ export const PublicStatusPage: React.FC<PublicStatusPageProps> = ({ initialCode,
                           }`}
                         />
                         <div
-                          className={`text-[10px] text-center leading-tight hidden sm:block ${
+                          className={`text-[11px] text-center leading-tight hidden sm:block ${
                             active
                               ? 'text-brand-600 font-bold'
                               : done
@@ -256,7 +271,7 @@ export const PublicStatusPage: React.FC<PublicStatusPageProps> = ({ initialCode,
                               : 'text-slate-400'
                           }`}
                         >
-                          {STATUS_CONFIG[st].label.split(' ')[0]}
+                          {STEP_LABELS[st]}
                         </div>
                       </div>
                     );
@@ -320,6 +335,13 @@ export const PublicStatusPage: React.FC<PublicStatusPageProps> = ({ initialCode,
                   )
                 )}
               </div>
+
+              {approveError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{approveError}</span>
+                </div>
+              )}
 
               {data.laborItems.length === 0 && data.partItems.length === 0 ? (
                 <div className="text-center py-6 text-xs text-slate-400 border border-dashed border-slate-300 rounded-2xl">

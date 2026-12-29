@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useWorkshop } from '../../context/WorkshopContext';
-import { OrderStatus } from '../../types/workshop';
+import type { OrderStatus } from '../../types/workshop';
 import { OrderCard } from './OrderCard';
 import { STATUS_CONFIG } from '../../utils/formatters';
+import { orderMatches } from '../../utils/orderSearch';
 import { Plus, Filter, User } from 'lucide-react';
 
 const KANBAN_COLUMNS: OrderStatus[] = [
@@ -19,10 +20,13 @@ export const KanbanBoard: React.FC = () => {
   const {
     orders,
     setSelectedOrderId,
-    setIsNewOrderOpen,
+    openNewOrder,
     setOrderStatus,
     mechanics,
-    searchQuery
+    searchQuery,
+    getCustomer,
+    getVehicle,
+    canManage
   } = useWorkshop();
 
   const [selectedMechanicFilter, setSelectedMechanicFilter] = useState<string>('all');
@@ -37,15 +41,7 @@ export const KanbanBoard: React.FC = () => {
     if (selectedPriorityFilter !== 'all' && order.priority !== selectedPriorityFilter) {
       return false;
     }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchNumber = order.orderNumber.toLowerCase().includes(q);
-      const matchDesc = order.description.toLowerCase().includes(q);
-      if (!matchNumber && !matchDesc) {
-        return false;
-      }
-    }
-    return true;
+    return orderMatches(order, searchQuery, getCustomer(order.customerId), getVehicle(order.vehicleId));
   });
 
   const handleDragStart = (e: React.DragEvent, id: string) => {
@@ -107,13 +103,15 @@ export const KanbanBoard: React.FC = () => {
           </select>
         </div>
 
-        <button
-          onClick={() => setIsNewOrderOpen(true)}
-          className="flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition-all shadow-sm active:scale-95 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Nowe Zlecenie</span>
-        </button>
+        {canManage && (
+          <button
+            onClick={() => openNewOrder()}
+            className="flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition-all shadow-sm active:scale-95 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Nowe zlecenie</span>
+          </button>
+        )}
       </div>
 
       {/* MOBILE / TABLET VIEW (< lg): Status Tabs + Clean Responsive Card Grid */}
@@ -136,7 +134,7 @@ export const KanbanBoard: React.FC = () => {
                 <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
                 <span>{meta.label}</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                  className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono ${
                     active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                   }`}
                 >

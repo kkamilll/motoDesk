@@ -2,15 +2,15 @@ import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import type { Request, Response, NextFunction } from 'express';
 import type { UserRole } from '../src/types/workshop.js';
-
-const IS_PROD = process.env.NODE_ENV === 'production';
+import { IS_PROD } from './config.js';
+import type { AuthedRequest, AuthPayload } from './permissions.js';
 
 function resolveJwtSecret(): string {
   const envSecret = process.env.JWT_SECRET?.trim();
   const forbidden = new Set([
-    'autoserwis-pro-dev-secret-change-in-production',
     'zmien-ten-klucz-na-dlugi-losowy-ciag-znakow-min-32-znaki',
     'zmien-mnie-w-produkcji-super-tajny-klucz',
+    'autoserwis-pro-dev-secret-change-in-production',
     'secret',
     'changeme'
   ]);
@@ -31,18 +31,6 @@ function resolveJwtSecret(): string {
 
 const JWT_SECRET = resolveJwtSecret();
 const TOKEN_TTL = '12h';
-
-export interface AuthPayload {
-  userId: string;
-  email: string;
-  name: string;
-  role: UserRole;
-  tokenVersion: number;
-}
-
-export interface AuthedRequest extends Request {
-  user?: AuthPayload;
-}
 
 export function validatePasswordStrength(password: string): string | null {
   if (typeof password !== 'string') return 'Nieprawidłowe hasło.';
@@ -75,11 +63,29 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derivedKey, keyBuffer);
 }
 
+const AUTH_COOKIE_NAME = 'motodesk_token';
+export const CSRF_HEADER_VALUE = 'MotoDesk';
+
+const AUTH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: 'strict',
+  secure: IS_PROD,
+  path: '/'
+} as const;
+
+export function setAuthCookie(res: Response, token: string): void {
+  res.cookie(AUTH_COOKIE_NAME, token, { ...AUTH_COOKIE_OPTIONS, maxAge: 12 * 60 * 60 * 1000 });
+}
+
+export function clearAuthCookie(res: Response): void {
+  res.clearCookie(AUTH_COOKIE_NAME, AUTH_COOKIE_OPTIONS);
+}
+
 export function signToken(payload: AuthPayload): string {
   return jwt.sign(payload, JWT_SECRET, {
     algorithm: 'HS256',
     expiresIn: TOKEN_TTL,
-    issuer: 'autoserwis-pro'
+    issuer: 'motodesk'
   });
 }
 
@@ -87,7 +93,7 @@ export function verifyToken(token: string): AuthPayload | null {
   try {
     return jwt.verify(token, JWT_SECRET, {
       algorithms: ['HS256'],
-      issuer: 'autoserwis-pro'
+      issuer: 'motodesk'
     }) as AuthPayload;
   } catch {
     return null;
@@ -95,7 +101,7 @@ export function verifyToken(token: string): AuthPayload | null {
 }
 
 export function extractToken(req: Request): string | null {
-  const cookieToken = req.cookies?.autoserwis_token;
+  const cookieToken = req.cookies?.[AUTH_COOKIE_NAME];
   if (typeof cookieToken === 'string' && cookieToken.length > 0) {
     return cookieToken;
   }
@@ -113,7 +119,7 @@ export function requireCsrfHeader(req: Request, res: Response, next: NextFunctio
     return;
   }
   const header = req.get('X-Requested-With');
-  if (header !== 'AutoSerwisPro') {
+  if (header !== CSRF_HEADER_VALUE) {
     res.status(403).json({ error: 'Odrzucono żądanie (brak nagłówka zabezpieczającego CSRF).' });
     return;
   }
@@ -150,15 +156,5 @@ export function createRequireAuth(
     } catch (err) {
       next(err);
     }
-  };
-}
-
-export function requireRole(...roles: UserRole[]) {
-  return (req: AuthedRequest, res: Response, next: NextFunction): void => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      res.status(403).json({ error: 'Brak uprawnień do wykonania tej operacji.' });
-      return;
-    }
-    next();
   };
 }

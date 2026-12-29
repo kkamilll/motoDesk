@@ -1,22 +1,28 @@
 {
-  "name": "warsztat-samochodowy-pro",
+  "name": "motodesk",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.2.0",
   "type": "module",
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "dev": "concurrently -n API,WEB -c yellow,cyan \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "tsx watch server/index.ts",
     "dev:client": "vite",
-    "build": "tsc && vite build && tsc -p tsconfig.server.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
+    "test": "tsx --test server/__tests__/*.test.ts",
+    "build": "node -e \"for (const d of ['dist','dist-server']) fs.rmSync(d,{recursive:true,force:true})\" && tsc && vite build && tsc -p tsconfig.server.json",
+    "build:demo": "vite build --mode demo",
+    "preview:demo": "npm run build:demo && vite preview --mode demo --outDir dist-demo --port 4173",
+    "test:e2e": "playwright test",
     "start": "node dist-server/server/index.js",
-    "preview": "vite preview"
+    "preview": "npm run build && tsx server/index.ts"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "cookie-parser": "^1.4.7",
-    "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
@@ -28,8 +34,8 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/cookie-parser": "^1.4.10",
-    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.11",

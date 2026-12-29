@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { VehicleDamage } from '../../types/workshop';
-import { Trash2, Plus, AlertCircle, Info } from 'lucide-react';
+import { Trash2, Plus } from 'lucide-react';
 
 interface CarDiagramProps {
   damages: VehicleDamage[];
@@ -288,7 +288,7 @@ export const CarDiagram: React.FC<CarDiagramProps> = ({ damages, onChange, readO
         </svg>
 
         {/* Legend Overlay */}
-        <div className="absolute bottom-2 left-2 text-[10px] text-slate-500 bg-white/55 px-2.5 py-1.5 rounded-lg border border-slate-200 flex items-center gap-3">
+        <div className="absolute bottom-2 left-2 text-[11px] text-slate-500 bg-white/55 px-2.5 py-1.5 rounded-lg border border-slate-200 flex items-center gap-3">
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500"></span> Rysa</span>
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-rose-500"></span> Wgniecenie</span>
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-purple-500"></span> Pęknięcie</span>
@@ -329,7 +329,7 @@ export const CarDiagram: React.FC<CarDiagramProps> = ({ damages, onChange, readO
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center font-bold text-[10px] border ${getDamageBadgeColor(dmg.type)}`}>
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center font-bold text-[11px] border ${getDamageBadgeColor(dmg.type)}`}>
                     {dmg.type === 'rysa' ? 'R' : dmg.type === 'wgniecenie' ? 'W' : dmg.type === 'pekniecie' ? 'P' : 'K'}{idx + 1}
                   </span>
                   <div>

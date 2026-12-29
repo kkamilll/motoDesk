@@ -1,14 +1,20 @@
 services:
   - type: web
-    name: autoserwis-pro
+    name: motodesk
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build
+    # --include=dev: przy NODE_ENV=production npm pominąłby Vite i TypeScript potrzebne do budowania
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Render stoi przed aplikacją jako jeden serwer pośredniczący (adres klienta do limitów prób)
+      - key: TRUST_PROXY
+        value: "1"
       - key: JWT_SECRET
         generateValue: true
       # Klucz do założenia pierwszego konta administratora — skopiuj go z zakładki Environment w Render
@@ -18,4 +24,4 @@ services:
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DB_NAME
-        value: autoserwis_pro
+        value: motodesk

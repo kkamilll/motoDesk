@@ -1,26 +1,27 @@
 import React, { useState } from 'react';
 import { useWorkshop } from '../../context/WorkshopContext';
-import { Customer, Vehicle, FuelType, OrderPriority, VehicleDamage } from '../../types/workshop';
+import { FuelType, OrderPriority, VehicleDamage } from '../../types/workshop';
+import type { NewOrderPreset } from '../../context/types';
+import { useEscapeKey } from '../../hooks';
 import { CarDiagram } from '../Inspection/CarDiagram';
-import { LicensePlate } from '../Common/LicensePlate';
 import {
   X,
   User,
   Car,
-  FileText,
-  Plus,
   ArrowRight,
   ArrowLeft,
   CheckCircle,
-  Wrench,
-  Fuel,
   Sparkles
 } from 'lucide-react';
 
 export const NewOrderModal: React.FC = () => {
+  const { newOrderPreset } = useWorkshop();
+  return newOrderPreset ? <NewOrderWizard preset={newOrderPreset} /> : null;
+};
+
+const NewOrderWizard: React.FC<{ preset: NewOrderPreset }> = ({ preset }) => {
   const {
-    isNewOrderOpen,
-    setIsNewOrderOpen,
+    closeNewOrder,
     customers,
     vehicles,
     bays,
@@ -28,16 +29,17 @@ export const NewOrderModal: React.FC = () => {
     addCustomer,
     addVehicle,
     addOrder,
-    setSelectedOrderId
+    setSelectedOrderId,
+    showToast
   } = useWorkshop();
+  useEscapeKey(closeNewOrder);
 
-  if (!isNewOrderOpen) return null;
-
-  // Wizard Step: 1 = Client & Car, 2 = Issues & Protocol
+  // 1 = klient i samochód, 2 = usterki i protokół
   const [step, setStep] = useState<1 | 2>(1);
+  const [busy, setBusy] = useState(false);
 
-  // Customer state
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
+  // Klient
+  const [selectedCustomerId, setSelectedCustomerId] = useState(preset.customerId ?? '');
   const [isAddingNewCustomer, setIsAddingNewCustomer] = useState(false);
   const [newCustName, setNewCustName] = useState('');
   const [newCustPhone, setNewCustPhone] = useState('');
@@ -45,18 +47,20 @@ export const NewOrderModal: React.FC = () => {
   const [newCustIsCompany, setNewCustIsCompany] = useState(false);
   const [newCustNip, setNewCustNip] = useState('');
 
-  // Vehicle state
-  const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
+  // Pojazd
+  const [selectedVehicleId, setSelectedVehicleId] = useState(preset.vehicleId ?? '');
   const [isAddingNewVehicle, setIsAddingNewVehicle] = useState(false);
-  const [newVehMake, setNewVehMake] = useState('Volkswagen');
+  const [newVehMake, setNewVehMake] = useState('');
   const [newVehModel, setNewVehModel] = useState('');
-  const [newVehYear, setNewVehYear] = useState('2019');
+  const [newVehYear, setNewVehYear] = useState('');
   const [newVehPlate, setNewVehPlate] = useState('');
   const [newVehVin, setNewVehVin] = useState('');
-  const [newVehMileage, setNewVehMileage] = useState('150000');
-  const [newVehEngine, setNewVehEngine] = useState('2.0 TDI (150 KM)');
-  const [newVehFuel, setNewVehFuel] = useState<FuelType>('Diesel');
-  const [newVehColor, setNewVehColor] = useState('Czarny');
+  const [newVehEngine, setNewVehEngine] = useState('');
+  const [newVehFuel, setNewVehFuel] = useState<FuelType>('Benzyna');
+  const [newVehColor, setNewVehColor] = useState('');
+  const [mileage, setMileage] = useState(() =>
+    String(vehicles.find(v => v.id === preset.vehicleId)?.mileage || '')
+  );
 
   // Order Details
   const [description, setDescription] = useState('');
@@ -72,98 +76,103 @@ export const NewOrderModal: React.FC = () => {
   // Filter vehicles for selected customer
   const customerVehicles = vehicles.filter(v => v.customerId === selectedCustomerId);
 
-  const handleNextStep = () => {
-    // Validate Step 1
-    if (!selectedCustomerId && !isAddingNewCustomer) {
-      alert('Wybierz istniejącego klienta lub dodaj nowego.');
-      return;
-    }
-    if (isAddingNewCustomer && (!newCustName.trim() || !newCustPhone.trim())) {
-      alert('Wpisz imię i nazwisko oraz numer telefonu klienta.');
-      return;
-    }
-    if (!selectedVehicleId && !isAddingNewVehicle) {
-      alert('Wybierz pojazd lub dodaj nowy dla tego klienta.');
-      return;
-    }
-    if (isAddingNewVehicle && (!newVehMake.trim() || !newVehModel.trim() || !newVehPlate.trim())) {
-      alert('Uzupełnij markę, model i numer rejestracyjny pojazdu.');
-      return;
-    }
+  const selectVehicle = (id: string) => {
+    const vehicle = vehicles.find(v => v.id === id);
+    setSelectedVehicleId(id);
+    setMileage(vehicle?.mileage ? String(vehicle.mileage) : '');
+    if (vehicle) setSelectedCustomerId(vehicle.customerId);
+  };
 
-    setStep(2);
+  const step1Problem = (): string | null => {
+    if (!isAddingNewCustomer && !selectedCustomerId) return 'Wybierz klienta z bazy lub dodaj nowego.';
+    if (isAddingNewCustomer && (!newCustName.trim() || !newCustPhone.trim())) {
+      return 'Wpisz imię i nazwisko oraz numer telefonu klienta.';
+    }
+    if (!isAddingNewVehicle && !selectedVehicleId) return 'Wybierz pojazd lub wprowadź nowy.';
+    if (isAddingNewVehicle && (!newVehMake.trim() || !newVehModel.trim() || !newVehPlate.trim())) {
+      return 'Uzupełnij markę, model i numer rejestracyjny pojazdu.';
+    }
+    const vin = newVehVin.trim();
+    if (isAddingNewVehicle && vin && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(vin)) {
+      return 'VIN ma 17 znaków (bez liter I, O, Q). Możesz zostawić to pole puste.';
+    }
+    return null;
+  };
+
+  const handleNextStep = () => {
+    const problem = step1Problem();
+    if (problem) showToast(problem, 'error');
+    else setStep(2);
   };
 
   const handleFinish = async () => {
-    let finalCustomerId = selectedCustomerId;
+    setBusy(true);
+    try {
+      let customerId = selectedCustomerId;
+      if (isAddingNewCustomer) {
+        const created = await addCustomer({
+          name: newCustName.trim(),
+          phone: newCustPhone.trim(),
+          email: newCustEmail.trim(),
+          isCompany: newCustIsCompany,
+          companyName: newCustIsCompany ? newCustName.trim() : undefined,
+          nip: newCustIsCompany ? newCustNip.trim() : undefined,
+          address: ''
+        });
+        customerId = created.id;
+        // Gdyby dalszy krok się nie udał, ponowna próba użyje już założonego klienta
+        setSelectedCustomerId(customerId);
+        setIsAddingNewCustomer(false);
+      }
 
-    // 1. Create customer if needed
-    if (isAddingNewCustomer) {
-      const createdCustomer = await addCustomer({
-        name: newCustName.trim(),
-        phone: newCustPhone.trim(),
-        email: newCustEmail.trim(),
-        isCompany: newCustIsCompany,
-        companyName: newCustIsCompany ? newCustName.trim() : undefined,
-        nip: newCustIsCompany ? newCustNip.trim() : undefined,
-        address: 'Brak podanego adresu'
+      const mileageIn = parseInt(mileage, 10) || 0;
+      let vehicleId = selectedVehicleId;
+      if (isAddingNewVehicle) {
+        const created = await addVehicle({
+          customerId,
+          make: newVehMake.trim(),
+          model: newVehModel.trim(),
+          year: parseInt(newVehYear, 10) || new Date().getFullYear(),
+          vin: newVehVin.trim().toUpperCase(),
+          plateNumber: newVehPlate.trim().toUpperCase(),
+          mileage: mileageIn,
+          engine: newVehEngine.trim(),
+          fuelType: newVehFuel,
+          color: newVehColor.trim()
+        });
+        vehicleId = created.id;
+        setSelectedVehicleId(vehicleId);
+        setIsAddingNewVehicle(false);
+      }
+
+      const order = await addOrder({
+        customerId,
+        vehicleId,
+        status: 'nowe',
+        priority,
+        repairBayId: repairBayId || undefined,
+        assignedMechanicId: assignedMechanicId || undefined,
+        description: description.trim() || 'Przegląd i diagnostyka pojazdu',
+        customerIssues: issuesInput.split('\n').map(s => s.trim()).filter(Boolean),
+        laborItems: [],
+        partItems: [],
+        inspection: {
+          fuelLevelPercent: fuelPercent,
+          mileageIn,
+          hasKey,
+          hasRegistrationDoc: hasDoc,
+          cleanInterior: true,
+          damages,
+          notes: ''
+        },
+        paymentStatus: 'nieoplacone'
       });
-      finalCustomerId = createdCustomer.id;
+      closeNewOrder();
+      setSelectedOrderId(order.id);
+    } catch {
+      // Komunikat pokazał już kontekst; kreator zostaje otwarty z wpisanymi danymi
+      setBusy(false);
     }
-
-    // 2. Create vehicle if needed
-    let finalVehicleId = selectedVehicleId;
-    if (isAddingNewVehicle) {
-      const createdVehicle = await addVehicle({
-        customerId: finalCustomerId,
-        make: newVehMake.trim(),
-        model: newVehModel.trim(),
-        year: parseInt(newVehYear) || 2020,
-        vin: newVehVin.trim().toUpperCase() || `VF1${Date.now().toString().slice(-14)}`,
-        plateNumber: newVehPlate.trim().toUpperCase(),
-        mileage: parseInt(newVehMileage) || 100000,
-        engine: newVehEngine.trim(),
-        fuelType: newVehFuel,
-        color: newVehColor.trim()
-      });
-      finalVehicleId = createdVehicle.id;
-    }
-
-    // 3. Parse customer issues
-    const issuesArray = issuesInput
-      .split('\n')
-      .map(s => s.trim())
-      .filter(Boolean);
-
-    // 4. Create repair order
-    const createdOrder = await addOrder({
-      customerId: finalCustomerId,
-      vehicleId: finalVehicleId,
-      status: 'nowe',
-      priority,
-      repairBayId: repairBayId || undefined,
-      assignedMechanicId: assignedMechanicId || undefined,
-      description: description.trim() || 'Przegląd i diagnostyka pojazdu',
-      customerIssues: issuesArray.length > 0 ? issuesArray : ['Standardowy przegląd serwisowy'],
-      laborItems: [],
-      partItems: [],
-      inspection: {
-        fuelLevelPercent: fuelPercent,
-        mileageIn: parseInt(newVehMileage) || 120000,
-        hasKey,
-        hasRegistrationDoc: hasDoc,
-        cleanInterior: true,
-        damages,
-        notes: ''
-      },
-      paymentStatus: 'nieoplacone',
-      totalLabor: 0,
-      totalParts: 0,
-      grandTotal: 0
-    });
-
-    setIsNewOrderOpen(false);
-    setSelectedOrderId(createdOrder.id);
   };
 
   return (
@@ -176,15 +185,15 @@ export const NewOrderModal: React.FC = () => {
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-slate-900">Kreator Przyjęcia Pojazdu na Warsztat</h3>
+              <h3 className="font-bold text-base text-slate-900">Przyjęcie pojazdu</h3>
               <p className="text-xs text-slate-500">
-                Krok {step} z 2: {step === 1 ? 'Wybór Klienta i Pojazdu' : 'Zgłoszone Usterki i Protokół'}
+                Krok {step} z 2: {step === 1 ? 'klient i pojazd' : 'usterki i protokół'}
               </p>
             </div>
           </div>
 
           <button
-            onClick={() => setIsNewOrderOpen(false)}
+            onClick={() => closeNewOrder()}
             className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
           >
             <X className="w-5 h-5" />
@@ -215,10 +224,13 @@ export const NewOrderModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setIsAddingNewCustomer(!isAddingNewCustomer);
+                      const adding = !isAddingNewCustomer;
+                      setIsAddingNewCustomer(adding);
                       setSelectedCustomerId('');
+                      selectVehicle('');
+                      setIsAddingNewVehicle(adding); // nowy klient nie ma jeszcze auta w bazie
                     }}
-                    className="text-xs text-brand-600 hover:text-brand-300 font-semibold"
+                    className="text-xs text-brand-600 hover:text-brand-700 font-semibold"
                   >
                     {isAddingNewCustomer ? '← Wybierz z istniejących' : '+ Dodaj nowego klienta'}
                   </button>
@@ -229,8 +241,9 @@ export const NewOrderModal: React.FC = () => {
                     <select
                       value={selectedCustomerId}
                       onChange={(e) => {
+                        const own = vehicles.filter(v => v.customerId === e.target.value);
+                        selectVehicle(own.length === 1 ? own[0].id : '');
                         setSelectedCustomerId(e.target.value);
-                        setSelectedVehicleId('');
                       }}
                       className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:border-brand-500"
                     >
@@ -305,16 +318,19 @@ export const NewOrderModal: React.FC = () => {
                     <Car className="w-4 h-4 text-sky-600" />
                     Pojazd do naprawy:
                   </h4>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAddingNewVehicle(!isAddingNewVehicle);
-                      setSelectedVehicleId('');
-                    }}
-                    className="text-xs text-sky-600 hover:text-cyan-300 font-semibold"
-                  >
-                    {isAddingNewVehicle ? '← Wybierz z pojazdów klienta' : '+ Wprowadź nowy pojazd'}
-                  </button>
+                  {!isAddingNewCustomer && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsAddingNewVehicle(!isAddingNewVehicle);
+                        setSelectedVehicleId('');
+                        setMileage('');
+                      }}
+                      className="text-xs text-sky-700 hover:text-sky-600 font-semibold"
+                    >
+                      {isAddingNewVehicle ? '← Wybierz z pojazdów klienta' : '+ Wprowadź nowy pojazd'}
+                    </button>
+                  )}
                 </div>
 
                 {!isAddingNewVehicle ? (
@@ -326,13 +342,13 @@ export const NewOrderModal: React.FC = () => {
                     ) : (
                       <select
                         value={selectedVehicleId}
-                        onChange={(e) => setSelectedVehicleId(e.target.value)}
+                        onChange={(e) => selectVehicle(e.target.value)}
                         className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 focus:border-cyan-400"
                       >
                         <option value="">-- Wybierz pojazd --</option>
                         {(selectedCustomerId ? customerVehicles : vehicles).map(v => (
                           <option key={v.id} value={v.id}>
-                            {v.make} {v.model} ({v.plateNumber}) • {v.year} r. • {v.engine}
+                            {v.make} {v.model} ({v.plateNumber}) • {v.year} r.{v.engine ? ` • ${v.engine}` : ''}
                           </option>
                         ))}
                       </select>
@@ -379,16 +395,6 @@ export const NewOrderModal: React.FC = () => {
                         value={newVehVin}
                         onChange={(e) => setNewVehVin(e.target.value)}
                         className="w-full bg-white border border-slate-300 rounded-xl p-2 text-xs text-slate-900 uppercase font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] text-slate-500 block mb-1">Przebieg (km)</label>
-                      <input
-                        type="number"
-                        placeholder="np. 185000"
-                        value={newVehMileage}
-                        onChange={(e) => setNewVehMileage(e.target.value)}
-                        className="w-full bg-white border border-slate-300 rounded-xl p-2 text-xs text-slate-900 font-mono"
                       />
                     </div>
                     <div>
@@ -448,7 +454,7 @@ export const NewOrderModal: React.FC = () => {
               <div className="space-y-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-700 block mb-1">
-                    Główny powód przyjęcia / Tytuł zlecenia *:
+                    Główny powód przyjęcia:
                   </label>
                   <input
                     type="text"
@@ -487,7 +493,7 @@ Komunikat błędu silnika"
                   >
                     <option value="normalny">Normalny</option>
                     <option value="wysoki">Wysoki</option>
-                    <option value="pilny">Pilny 🔥</option>
+                    <option value="pilny">Pilny</option>
                     <option value="niski">Niski</option>
                   </select>
                 </div>
@@ -515,7 +521,9 @@ Komunikat błędu silnika"
                   >
                     <option value="">-- Przypisz później --</option>
                     {bays.map(b => (
-                      <option key={b.id} value={b.id}>{b.name} ({b.status})</option>
+                      <option key={b.id} value={b.id} disabled={b.status !== 'wolne'}>
+                        {b.name}{b.status === 'wolne' ? '' : b.status === 'zajete' ? ' (zajęte)' : ' (konserwacja)'}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -547,6 +555,19 @@ Komunikat błędu silnika"
                       <span>Dowód rej.</span>
                     </label>
                   </div>
+                </div>
+
+                <div>
+                  <label className="text-xs text-slate-500 block mb-1" htmlFor="intake-mileage">Przebieg przy przyjęciu (km)</label>
+                  <input
+                    id="intake-mileage"
+                    type="number"
+                    min="0"
+                    placeholder="np. 185000"
+                    value={mileage}
+                    onChange={(e) => setMileage(e.target.value)}
+                    className="w-full sm:w-48 bg-white border border-slate-300 rounded-xl p-2 text-xs text-slate-900 font-mono"
+                  />
                 </div>
 
                 <div>
@@ -594,19 +615,20 @@ Komunikat błędu silnika"
             <button
               type="button"
               onClick={handleNextStep}
-              className="flex items-center gap-2 bg-brand-500 hover:bg-brand-400 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition-all shadow-md active:scale-95"
+              className="flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition-colors shadow-sm"
             >
-              <span>Dalej do Usterki i Inspekcji</span>
+              <span>Dalej</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           ) : (
             <button
               type="button"
-              onClick={handleFinish}
-              className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition-all shadow-lg shadow-emerald-500/20 active:scale-95"
+              onClick={() => void handleFinish()}
+              disabled={busy}
+              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition-colors shadow-sm disabled:opacity-60"
             >
               <CheckCircle className="w-4 h-4" />
-              <span>Zatwierdź i Utwórz Zlecenie</span>
+              <span>{busy ? 'Zapisywanie…' : 'Utwórz zlecenie'}</span>
             </button>
           )}
         </div>

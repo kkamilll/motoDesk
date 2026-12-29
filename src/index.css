@@ -17,6 +17,8 @@
   body {
     @apply text-slate-900 min-h-screen font-sans selection:bg-brand-500 selection:text-white;
     background-color: var(--app-bg);
+    /* Plus Jakarta Sans ma bardzo wąską spację — przy małych rozmiarach słowa się zlewają */
+    word-spacing: 0.06em;
   }
 
   h1, h2, h3 {
@@ -29,6 +31,7 @@
   input,
   textarea {
     touch-action: manipulation;
+    word-spacing: inherit;
   }
 
   button:focus-visible,

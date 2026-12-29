@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { WorkshopRepository } from './db.js';
+import type { WorkshopRepository } from './db/index.js';
+import { buildExportPayload } from './services/exportData.js';
 
 /** Nazwa pliku kopii — ścisły wzorzec chroni przed path traversal przy pobieraniu. */
 const BACKUP_NAME_RE = /^backup-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(?:-[a-z0-9-]{1,30})?\.json$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function backupDir(): string {
+function backupDir(): string {
   return path.resolve(process.env.BACKUP_DIR || path.join(process.cwd(), 'data', 'backups'));
 }
 
@@ -15,36 +16,7 @@ function keepCount(): number {
   return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 14;
 }
 
-export async function buildExportPayload(repo: WorkshopRepository) {
-  const [orders, customers, vehicles, bays, mechanics, inventory, bookings, vehicleHistory, reminders, settings] =
-    await Promise.all([
-      repo.listOrders(),
-      repo.listCustomers(),
-      repo.listVehicles(),
-      repo.listBays(),
-      repo.listMechanics(),
-      repo.listInventory(),
-      repo.listBookings(),
-      repo.listAllVehicleHistory(),
-      repo.listReminders(),
-      repo.getSettings()
-    ]);
-  return {
-    orders,
-    customers,
-    vehicles,
-    bays,
-    mechanics,
-    inventory,
-    bookings,
-    vehicleHistory,
-    reminders,
-    settings,
-    exportedAt: new Date().toISOString()
-  };
-}
-
-export interface BackupInfo {
+interface BackupInfo {
   name: string;
   size: number;
   createdAt: string;
@@ -83,13 +55,13 @@ function pruneOldBackups(): void {
 
 export async function createBackup(repo: WorkshopRepository, label?: string): Promise<BackupInfo> {
   const dir = backupDir();
-  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
   const suffix = label ? `-${label.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30)}` : '';
   const name = `backup-${stamp}${suffix}.json`;
   const payload = await buildExportPayload(repo);
   const tmp = path.join(dir, `${name}.tmp`);
-  fs.writeFileSync(tmp, JSON.stringify(payload), 'utf8');
+  fs.writeFileSync(tmp, JSON.stringify(payload), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmp, path.join(dir, name)); // zapis atomowy — brak uciętych plików po awarii
   pruneOldBackups();
   const st = fs.statSync(path.join(dir, name));

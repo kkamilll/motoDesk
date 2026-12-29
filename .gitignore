@@ -1,7 +1,12 @@
 node_modules
-dist
-dist-server
-data
+/dist/
+/dist-server/
+/dist-demo/
+/test-results/
+/playwright-report/
+/data/
 .env
+.env.*
+!.env.example
 *.log
 .DS_Store

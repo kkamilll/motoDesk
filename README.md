@@ -1,62 +1,74 @@
-# AutoSerwis Pro
+# MotoDesk
 
-Aplikacja webowa **2-w-1** dla warsztatu samochodowego: publiczna strona promocyjna z rezerwacją wizyt i śledzeniem napraw online oraz kompletny panel zarządzania warsztatem.
+[![CI](https://github.com/kkamilll/MotoDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/MotoDesk/actions/workflows/ci.yml)
 
-**Technologie:** React 18 · TypeScript · Tailwind CSS · Express · SQLite / MongoDB Atlas
+Strona warsztatu samochodowego z rezerwacją wizyt i śledzeniem naprawy oraz panel do zarządzania warsztatem.
 
----
+**[Demo](https://kkamilll.github.io/MotoDesk/)**: fikcyjne dane, bez zakładania konta.
 
-## Kluczowe moduły
-- **Strona główna (`/`)** — wizytówka warsztatu, cennik, galeria, rezerwacja wizyt online i Strefa Klienta (`/status/:kod`) z akceptacją kosztorysu.
-- **Dyspozytornia (`/panel`)** — tablica Kanban (drag & drop), lista zleceń, przewodnik naprawy krok po kroku, raport dla klienta i wydruk A4/PDF.
-- **Protokół 2D i Magazyn** — schemat uszkodzeń karoserii, kalkulator robocizny/części z automatycznym zdejmowaniem stanów magazynowych.
-- **CRM, Historia i Przypomnienia** — trwała elektroniczna książka serwisowa pojazdów, przypomnienia serwisowe (SMS / e-mail / telefon), hala podnośników i raporty finansowe.
+## Funkcje
 
-## Bezpieczeństwo
-- Hasła hashowane `scrypt`, sesje JWT (`HS256`) wyłącznie w ciasteczkach `HttpOnly; SameSite=Strict; Secure`.
-- Role (`admin`, `doradca`, `mechanik`), blokada po 6 błędnych logowaniach, brak publicznej rejestracji, dziennik audytu.
-- Ochrona CSRF (`X-Requested-With`), walidacja i białe listy pól, CSP (`helmet`), `Referrer-Policy: no-referrer`, rate-limiting.
+- **Strona warsztatu:** cennik, rezerwacja online, status naprawy z akceptacją kosztorysu
+- **Zlecenia:** tablica Kanban, protokół przyjęcia ze zdjęciami, kosztorys, czas pracy, wydruk A4
+- **Klienci:** książka serwisowa pojazdów, przypomnienia, kalendarz
+- **Warsztat:** magazyn części z automatycznymi stanami, stanowiska
+- **Finanse:** raporty, eksport CSV, kopie zapasowe
 
-## Baza danych (SQLite lub MongoDB Atlas)
-Aplikacja automatycznie wybiera silnik bazy danych:
-- **SQLite** (`data/workshop.db`) — domyślnie lokalnie oraz na VPS (zero konfiguracji).
-- **MongoDB Atlas** — aktywuje się automatycznie po ustawieniu zmiennej `MONGODB_URI` (idealne pod darmowy hosting Render / Railway).
+## Uruchomienie
 
-## Funkcje panelu
-Zlecenia (Kanban + lista), kalendarz wizyt i odbiorów, protokół przyjęcia ze zdjęciami, licznik czasu pracy, magazyn z automatycznym zdejmowaniem stanów, klienci i pojazdy, stanowiska, finanse, konta użytkowników z rolami, automatyczne kopie zapasowe, globalna wyszukiwarka, instalacja jako aplikacja (PWA).
+Wymaga Node.js 22.13 lub nowszego.
 
-## Uruchomienie lokalne
-Wymagany **Node.js >= 22.5**.
 ```bash
 npm install
-npm run dev
-```
-Aplikacja: http://localhost:3000 (API działa na porcie 4000)
-
-W trybie deweloperskim baza `data/workshop.db` wypełnia się danymi demo. Konto testowe: `admin@autoserwis.pl` / `admin123` (działa **tylko lokalnie** — w produkcji dane demo nie są tworzone).
-
-Lokalny podgląd wersji produkcyjnej:
-```bash
-npm run build
-npm start          # http://localhost:4000
+npm run dev    # http://localhost:3000
 ```
 
-## Wdrożenie na hosting
-1. Skopiuj `.env.example` jako `.env` (lub ustaw zmienne w panelu hostingu):
-   - `NODE_ENV=production`
-   - `JWT_SECRET` — min. 32 losowe znaki (bez niego serwer nie wystartuje),
-   - `SETUP_TOKEN` — jednorazowy klucz do założenia pierwszego konta administratora,
-   - opcjonalnie `MONGODB_URI` (bez niego używana jest baza SQLite w `data/`).
-2. `npm ci && npm run build && npm start`
-3. Otwórz `/panel`, podaj `SETUP_TOKEN` i utwórz konto administratora.
+Panel: `/panel`, konto lokalne `admin@motodesk.pl` / `admin123`.
 
-**Render.com:** podłącz repozytorium jako **Blueprint** (`render.yaml`) — `JWT_SECRET` i `SETUP_TOKEN` wygenerują się same, wystarczy wkleić `MONGODB_URI` z MongoDB Atlas (darmowy plan Render nie ma trwałego dysku, więc SQLite by się kasował).
+| Komenda | Opis |
+| --- | --- |
+| `npm test` | Testy API, bezpieczeństwa i wersji demo |
+| `npm run test:e2e` | Testy w przeglądarce; wcześniej `npx playwright install chromium` |
+| `npm run typecheck` | Kontrola typów |
+| `npm run build` i `npm start` | Wersja produkcyjna |
+| `npm run preview:demo` | Wersja z GitHub Pages na komputerze |
 
-**VPS / Railway / MyDevil:** ustaw zmienne jak wyżej; przy SQLite zadbaj, by katalog `data/` był trwały.
+## Konfiguracja
 
-**HTTPS jest wymagany** — na nim działają bezpieczne ciasteczka sesji i instalacja aplikacji (PWA).
+Wzór: [`.env.example`](.env.example).
 
-Kopie zapasowe zapisują się codziennie w `data/backups` (zmienne `BACKUP_DIR`, `BACKUP_KEEP`, `BACKUP_DISABLED`); można je też pobrać w *Ustawieniach*.
+| Zmienna | Opis |
+| --- | --- |
+| `JWT_SECRET` | Klucz sesji, min. 32 losowe znaki; wymagany w produkcji |
+| `SETUP_TOKEN` | Klucz do założenia pierwszego konta administratora |
+| `MONGODB_URI` | MongoDB Atlas; bez niego działa SQLite w `data/` |
+| `HOST`, `PORT` | Adres i port nasłuchu |
+| `TRUST_PROXY` | `1` tylko za zewnętrznym proxy |
+| `BACKUP_DIR`, `BACKUP_KEEP` | Katalog i liczba dziennych kopii (domyślnie 14) |
 
-## Autor i Licencja
-Stworzone przez [Kamil](https://github.com/kkamilll). Udostępniane na licencji [MIT](./LICENSE).
+## Hosting
+
+GitHub Pages pokazuje demo działające w przeglądarce. Prawdziwy warsztat potrzebuje serwera: Render z MongoDB Atlas (`render.yaml`) albo VPS z Dockerem (`docker-compose.yml`).
+
+Krok po kroku: [docs/hosting.md](docs/hosting.md). Plany: [TODO.md](TODO.md).
+
+## Bezpieczeństwo
+
+Hasła haszowane scryptem, sesje w ciasteczkach HttpOnly, role `admin`, `doradca` i `mechanik`, blokada po 6 błędnych logowaniach, ochrona CSRF, CSP, limity zapytań, walidacja po stronie serwera i dziennik zdarzeń.
+
+## Budowa
+
+React 18, TypeScript, Tailwind CSS, Express 5, SQLite lub MongoDB.
+
+```
+server/routes/     API
+server/services/   logika zleceń, import i eksport
+server/db/         SQLite i MongoDB za wspólnym interfejsem
+src/               interfejs
+src/demo/          API działające w przeglądarce (GitHub Pages)
+e2e/               testy w przeglądarce
+```
+
+## Autor i licencja
+
+[Kamil](https://github.com/kkamilll). Licencja [MIT](LICENSE).

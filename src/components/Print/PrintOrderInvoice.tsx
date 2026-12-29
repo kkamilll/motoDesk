@@ -1,11 +1,15 @@
 import React from 'react';
+import { trackingUrl } from '../../paths';
 import { useWorkshop } from '../../context/WorkshopContext';
+import { useEscapeKey } from '../../hooks';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { LicensePlate } from '../Common/LicensePlate';
-import { Printer, X, Download, ShieldCheck } from 'lucide-react';
+import { Printer, X } from 'lucide-react';
 
 export const PrintOrderInvoice: React.FC = () => {
   const { printingOrderId, setPrintingOrderId, orders, getCustomer, getVehicle, getMechanic, settings } = useWorkshop();
+
+  useEscapeKey(() => setPrintingOrderId(null), printingOrderId !== null);
 
   if (!printingOrderId) return null;
   const order = orders.find(o => o.id === printingOrderId);
@@ -15,10 +19,10 @@ export const PrintOrderInvoice: React.FC = () => {
   const vehicle = getVehicle(order.vehicleId);
   const mechanic = getMechanic(order.assignedMechanicId);
 
-  const vatMultiplier = 1 + (settings.vatRate || 23) / 100;
+  const vatMultiplier = 1 + settings.vatRate / 100;
   const netTotal = order.grandTotal / vatMultiplier;
   const vatTotal = order.grandTotal - netTotal;
-  const trackingUrl = `${window.location.origin}/status/${order.trackingCode}`;
+  const statusUrl = trackingUrl(order.trackingCode);
 
   const handlePrint = () => {
     window.print();
@@ -90,7 +94,7 @@ export const PrintOrderInvoice: React.FC = () => {
               Doradca serwisowy: <strong>{mechanic?.name || 'Mistrz Serwisu'}</strong>
             </p>
             <p className="text-[10px] text-slate-700 mt-1 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded inline-block font-mono">
-              Status online: <strong>{order.trackingCode}</strong> ({trackingUrl})
+              Status online: <strong>{order.trackingCode}</strong> ({statusUrl})
             </p>
           </div>
         </div>
@@ -126,7 +130,7 @@ export const PrintOrderInvoice: React.FC = () => {
               VIN: <strong>{vehicle?.vin}</strong>
             </div>
             <div className="text-[11px] text-slate-700">
-              Rocznik / Silnik: {vehicle?.year} r. • {vehicle?.engine} ({vehicle?.fuelType})
+              Rocznik / Silnik: {vehicle?.year} r.{vehicle?.engine ? ` • ${vehicle.engine}` : ''} ({vehicle?.fuelType})
             </div>
             <div className="text-[11px] text-slate-700">
               Stan licznika przy przyjęciu: <strong>{order.inspection.mileageIn.toLocaleString('pl-PL')} km</strong>
@@ -277,7 +281,7 @@ export const PrintOrderInvoice: React.FC = () => {
         {/* Legal Terms & Signatures */}
         <div className="pt-4 border-t border-slate-300 text-[9px] text-slate-500 space-y-2">
           <p>
-            1. Zleceniodawca upoważnia serwis AutoSerwis Pro do przeprowadzenia niezbędnych jazd próbnych oraz diagnozy pojazdu.<br />
+            1. Zleceniodawca upoważnia serwis {settings.workshopName} do przeprowadzenia niezbędnych jazd próbnych oraz diagnozy pojazdu.<br />
             2. Klient oświadcza, że w pojeździe nie pozostawiono przedmiotów wartościowych ani dokumentów niebędących wyposażeniem fabrycznym.<br />
             3. Na wymienione części i wykonane usługi warsztat udziela gwarancji zgodnie z obowiązującymi przepisami Kodeksu Cywilnego.
           </p>

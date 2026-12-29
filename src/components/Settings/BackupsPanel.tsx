@@ -64,7 +64,7 @@ export const BackupsPanel: React.FC = () => {
           <Plus className="w-3.5 h-3.5" /> Utwórz teraz
         </button>
       </div>
-      <p className="text-[11px] text-slate-500">Automatycznie raz dziennie oraz przed każdym importem i resetem.</p>
+      <p className="text-[11px] text-slate-500">Automatycznie raz dziennie oraz przed każdym importem i resetem. Kopia nie zawiera zdjęć z protokołów ani kont pracowników.</p>
 
       {backups.length === 0 ? (
         <div className="text-xs text-slate-500 py-3 text-center">Brak kopii.</div>

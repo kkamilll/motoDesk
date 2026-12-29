@@ -13,125 +13,30 @@ import {
   VehicleHistoryEntry,
   ServiceReminder
 } from '../types/workshop';
-import { DEFAULT_SETTINGS } from '../data/initialData';
+import { DEFAULT_SETTINGS } from '../data/defaultSettings';
 import { apiRequest, ApiError } from '../api/client';
+import { appUrl, currentPath } from '../paths';
+import {
+  APP_VIEWS,
+  type AppView,
+  type NewOrderData,
+  type NewOrderPreset,
+  type OrderUpdates,
+  type ToastMessage,
+  type WorkshopContextType
+} from './types';
 
-export type AppView = 'dashboard' | 'orders' | 'calendar' | 'customers' | 'inventory' | 'bays' | 'reports' | 'settings';
+export type { AppView } from './types';
 
-export interface ToastMessage {
-  id: number;
-  text: string;
-  type: 'success' | 'error' | 'info';
+/** Podmienia element o tym samym id albo dodaje nowy na początku listy. */
+function upsert<T extends { id: string }>(list: T[], item: T): T[] {
+  return list.some(x => x.id === item.id) ? list.map(x => (x.id === item.id ? item : x)) : [item, ...list];
 }
 
-interface WorkshopContextType {
-  currentUser: UserAccount | null;
-  authLoading: boolean;
-  dataLoading: boolean;
-  setCurrentUser: (user: UserAccount | null) => void;
-  logout: () => Promise<void>;
-  refreshData: () => Promise<void>;
-
-  orders: RepairOrder[];
-  customers: Customer[];
-  vehicles: Vehicle[];
-  bays: RepairBay[];
-  mechanics: Mechanic[];
-  inventory: InventoryItem[];
-  bookings: BookingRequest[];
-  vehicleHistory: VehicleHistoryEntry[];
-  reminders: ServiceReminder[];
-  settings: WorkshopSettings;
-  /** Czy serwer pozwala na reset do danych demo (wyłączone w produkcji). */
-  demoResetEnabled: boolean;
-
-  // Navigation & Modals
-  currentView: AppView;
-  setCurrentView: (view: AppView) => void;
-  selectedOrderId: string | null;
-  setSelectedOrderId: (id: string | null) => void;
-  isNewOrderOpen: boolean;
-  setIsNewOrderOpen: (open: boolean) => void;
-  printingOrderId: string | null;
-  setPrintingOrderId: (id: string | null) => void;
-  clientReportOrderId: string | null;
-  setClientReportOrderId: (id: string | null) => void;
-  searchQuery: string;
-  setSearchQuery: (query: string) => void;
-  /** Klient do pokazania w widoku "Klienci" (np. po wybraniu z wyszukiwarki). */
-  focusedCustomerId: string | null;
-  setFocusedCustomerId: (id: string | null) => void;
-
-  // Toast
-  toast: ToastMessage | null;
-  showToast: (text: string, type?: ToastMessage['type']) => void;
-
-  // Actions (async, backed by REST API)
-  addOrder: (order: Omit<RepairOrder, 'id' | 'orderNumber' | 'trackingCode' | 'createdAt' | 'updatedAt'>) => Promise<RepairOrder>;
-  updateOrder: (id: string, updates: Partial<RepairOrder>) => Promise<void>;
-  deleteOrder: (id: string) => Promise<void>;
-  setOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
-  startTimer: (orderId: string) => Promise<void>;
-  stopTimer: (orderId: string) => Promise<void>;
-
-  addCustomer: (customer: Omit<Customer, 'id' | 'createdAt'>) => Promise<Customer>;
-  updateCustomer: (id: string, updates: Partial<Customer>) => Promise<void>;
-  deleteCustomer: (id: string) => Promise<void>;
-
-  addVehicle: (vehicle: Omit<Vehicle, 'id'>) => Promise<Vehicle>;
-  updateVehicle: (id: string, updates: Partial<Vehicle>) => Promise<void>;
-  deleteVehicle: (id: string) => Promise<void>;
-
-  updateBay: (id: string, updates: Partial<RepairBay>) => Promise<void>;
-  addBay: (data: { name: string; type: RepairBay['type'] }) => Promise<RepairBay>;
-  deleteBay: (id: string) => Promise<void>;
-
-  addMechanic: (mechanic: Omit<Mechanic, 'id'>) => Promise<Mechanic>;
-  updateMechanic: (id: string, updates: Partial<Mechanic>) => Promise<void>;
-  deleteMechanic: (id: string) => Promise<void>;
-
-  addInventoryItem: (item: Omit<InventoryItem, 'id'>) => Promise<InventoryItem>;
-  updateInventoryItem: (id: string, updates: Partial<InventoryItem>) => Promise<void>;
-  adjustStock: (id: string, delta: number) => Promise<void>;
-
-  updateSettings: (updates: Partial<WorkshopSettings>) => Promise<void>;
-  convertBookingToOrder: (bookingId: string) => Promise<void>;
-  deleteBooking: (bookingId: string) => Promise<void>;
-  addVehicleHistoryEntry: (
-    vehicleId: string,
-    entry: {
-      date: string;
-      mileage: number;
-      title: string;
-      diagnosis?: string;
-      workPerformed: string;
-      partsUsed: string;
-      recommendations?: string;
-      totalCost: number;
-    }
-  ) => Promise<VehicleHistoryEntry>;
-  deleteVehicleHistoryEntry: (vehicleId: string, entryId: string) => Promise<void>;
-  addReminder: (data: {
-    vehicleId: string;
-    orderId?: string;
-    title: string;
-    dueDate: string;
-    dueMileage?: number;
-    notes?: string;
-  }) => Promise<ServiceReminder>;
-  updateReminder: (id: string, updates: Partial<ServiceReminder>) => Promise<void>;
-  deleteReminder: (id: string) => Promise<void>;
-
-  // Lookups
-  getCustomer: (id?: string) => Customer | undefined;
-  getVehicle: (id?: string) => Vehicle | undefined;
-  getMechanic: (id?: string) => Mechanic | undefined;
-  getBay: (id?: string) => RepairBay | undefined;
-
-  // Storage Utils
-  resetToDemoData: () => Promise<void>;
-  exportDataJSON: () => Promise<void>;
-  importDataJSON: (jsonStr: string) => Promise<boolean>;
+/** Widok zapisany w adresie (/panel/magazyn itd.), żeby działały „Wstecz” i odświeżenie strony. */
+function viewFromUrl(): AppView {
+  const slug = /^\/panel\/([a-z]+)/.exec(currentPath())?.[1];
+  return APP_VIEWS.find(v => v === slug) ?? 'dashboard';
 }
 
 const WorkshopContext = createContext<WorkshopContextType | undefined>(undefined);
@@ -149,6 +54,19 @@ interface BootstrapPayload {
   settings: WorkshopSettings;
   features?: { demoReset?: boolean };
 }
+
+const EMPTY_DATA: BootstrapPayload = {
+  orders: [],
+  customers: [],
+  vehicles: [],
+  bays: [],
+  mechanics: [],
+  inventory: [],
+  bookings: [],
+  vehicleHistory: [],
+  reminders: [],
+  settings: DEFAULT_SETTINGS
+};
 
 export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
@@ -168,14 +86,27 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [demoResetEnabled, setDemoResetEnabled] = useState(false);
 
   // UI state
-  const [currentView, setCurrentView] = useState<AppView>('dashboard');
+  const [currentView, setView] = useState<AppView>(viewFromUrl);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [isNewOrderOpen, setIsNewOrderOpen] = useState(false);
+  const [newOrderPreset, setNewOrderPreset] = useState<NewOrderPreset | null>(null);
   const [printingOrderId, setPrintingOrderId] = useState<string | null>(null);
   const [clientReportOrderId, setClientReportOrderId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [focusedCustomerId, setFocusedCustomerId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const setCurrentView = useCallback((view: AppView) => {
+    const path = `/panel/${view}`;
+    if (currentPath() !== path) window.history.pushState(null, '', appUrl(path));
+    setView(view);
+    window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setView(viewFromUrl());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const showToast = useCallback((text: string, type: ToastMessage['type'] = 'success') => {
     const id = Date.now();
@@ -272,25 +203,32 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     if (currentUser) {
       void refreshData();
+      return;
     }
-  }, [currentUser, refreshData]);
+    // Po wylogowaniu dane klientów nie zostają w pamięci przeglądarki
+    applyBootstrap(EMPTY_DATA);
+    setSelectedOrderId(null);
+    setPrintingOrderId(null);
+    setClientReportOrderId(null);
+    setNewOrderPreset(null);
+    setSearchQuery('');
+    setView(viewFromUrl());
+  }, [currentUser, refreshData, applyBootstrap]);
 
   const logout = async () => {
     try {
       await apiRequest('/api/auth/logout', { method: 'POST' });
-    } catch {
-      // ignore
+    } catch (err) {
+      // Bez odpowiedzi serwera ciasteczko sesji nadal działa — nie udajemy, że wylogowano
+      reportError(err, 'Nie udało się wylogować.');
+      return;
     }
+    window.history.replaceState(null, '', appUrl('/panel'));
     setCurrentUser(null);
-    setSelectedOrderId(null);
-    setPrintingOrderId(null);
-    setIsNewOrderOpen(false);
   };
 
   // Order actions
-  const addOrder = async (
-    orderData: Omit<RepairOrder, 'id' | 'orderNumber' | 'trackingCode' | 'createdAt' | 'updatedAt'>
-  ): Promise<RepairOrder> => {
+  const addOrder = async (orderData: NewOrderData): Promise<RepairOrder> => {
     const res = await apiRequest<{ order: RepairOrder; bays: RepairBay[]; inventory?: InventoryItem[] }>('/api/orders', {
       method: 'POST',
       body: JSON.stringify(orderData)
@@ -302,7 +240,7 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return res.order;
   };
 
-  const updateOrder = async (id: string, updates: Partial<RepairOrder>) => {
+  const updateOrder = async (id: string, updates: OrderUpdates) => {
     const res = await apiRequest<{
       order: RepairOrder;
       bays: RepairBay[];
@@ -318,10 +256,7 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     mergeInventory(res.inventory);
     if (res.historyEntry) {
       const entry = res.historyEntry;
-      setVehicleHistory(prev => {
-        const exists = prev.some(h => h.id === entry.id);
-        return exists ? prev.map(h => (h.id === entry.id ? entry : h)) : [entry, ...prev];
-      });
+      setVehicleHistory(prev => upsert(prev, entry));
     }
     if (res.vehicle) {
       const updatedVeh = res.vehicle;
@@ -341,11 +276,7 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const setOrderStatus = async (id: string, status: OrderStatus) => {
-    const isCompleted = status === 'zakonczone';
-    await updateOrder(id, {
-      status,
-      ...(isCompleted ? { completedDate: new Date().toISOString() } : {})
-    });
+    await updateOrder(id, { status }); // datę zakończenia ustawia serwer
   };
 
   const startTimer = async (orderId: string) => {
@@ -411,6 +342,8 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const deleteVehicle = async (id: string) => {
     await apiRequest(`/api/vehicles/${id}`, { method: 'DELETE' });
     setVehicles(prev => prev.filter(v => v.id !== id));
+    setReminders(prev => prev.filter(r => r.vehicleId !== id));
+    setVehicleHistory(prev => prev.filter(h => h.vehicleId !== id));
     showToast('Usunięto pojazd.', 'info');
   };
 
@@ -482,6 +415,12 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     showToast('Zaktualizowano kartotekę części.');
   };
 
+  const deleteInventoryItem = async (id: string) => {
+    await apiRequest(`/api/inventory/${id}`, { method: 'DELETE' });
+    setInventory(prev => prev.filter(i => i.id !== id));
+    showToast('Usunięto część z magazynu.', 'info');
+  };
+
   const adjustStock = async (id: string, delta: number) => {
     const updated = await apiRequest<InventoryItem>(`/api/inventory/${id}/adjust`, {
       method: 'POST',
@@ -508,9 +447,9 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       order: RepairOrder;
       booking: BookingRequest;
     }>(`/api/bookings/${bookingId}/convert`, { method: 'POST' });
-    setCustomers(prev => [res.customer, ...prev]);
-    setVehicles(prev => [res.vehicle, ...prev]);
-    setOrders(prev => [res.order, ...prev]);
+    setCustomers(prev => upsert(prev, res.customer));
+    setVehicles(prev => upsert(prev, res.vehicle));
+    setOrders(prev => upsert(prev, res.order));
     setBookings(prev => prev.map(b => (b.id === bookingId ? res.booking : b)));
     setSelectedOrderId(res.order.id);
     showToast(`Przyjęto rezerwację jako zlecenie ${res.order.orderNumber}`);
@@ -616,7 +555,7 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `warsztat_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `motodesk_kopia_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('Wyeksportowano kopię zapasową JSON.');
@@ -648,6 +587,8 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     <WorkshopContext.Provider
       value={{
         currentUser,
+        canManage: currentUser !== null && currentUser.role !== 'mechanik',
+        isAdmin: currentUser?.role === 'admin',
         authLoading,
         dataLoading,
         setCurrentUser,
@@ -668,8 +609,9 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setCurrentView,
         selectedOrderId,
         setSelectedOrderId,
-        isNewOrderOpen,
-        setIsNewOrderOpen,
+        newOrderPreset,
+        openNewOrder: (preset = {}) => setNewOrderPreset(preset),
+        closeNewOrder: () => setNewOrderPreset(null),
         printingOrderId,
         setPrintingOrderId,
         clientReportOrderId,
@@ -700,6 +642,7 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         deleteMechanic: guarded(deleteMechanic),
         addInventoryItem: guarded(addInventoryItem),
         updateInventoryItem: guarded(updateInventoryItem),
+        deleteInventoryItem: guarded(deleteInventoryItem),
         adjustStock: guarded(adjustStock),
         updateSettings: guarded(updateSettings),
         convertBookingToOrder: guarded(convertBookingToOrder),

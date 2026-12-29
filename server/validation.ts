@@ -9,11 +9,13 @@ import type {
   InspectionProtocol,
   VehicleDamage,
   RepairBay,
+  RepairOrder,
   Mechanic,
   InventoryItem,
   WorkshopSettings,
   UserRole
 } from '../src/types/workshop.js';
+import { ValidationError } from './errors.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FUEL_TYPES: FuelType[] = ['Benzyna', 'Diesel', 'LPG', 'Hybryda', 'Elektryczny'];
@@ -23,7 +25,6 @@ const PAYMENT_STATUSES = ['nieoplacone', 'czesciowo', 'oplacone'] as const;
 const PAYMENT_METHODS = ['gotowka', 'karta', 'przelew'] as const;
 const PART_STATUSES = ['magazyn', 'zamowione', 'dostarczone'] as const;
 const DAMAGE_TYPES = ['rysa', 'wgniecenie', 'pekniecie', 'korozja'] as const;
-const BAY_STATUSES: RepairBay['status'][] = ['wolne', 'zajete', 'konserwacja'];
 const INVENTORY_CATEGORIES: InventoryItem['category'][] = [
   'Filtry',
   'Oleje i płyny',
@@ -35,14 +36,6 @@ const INVENTORY_CATEGORIES: InventoryItem['category'][] = [
 ];
 const USER_ROLES: UserRole[] = ['admin', 'doradca', 'mechanik'];
 
-/** Błąd danych wejściowych — jego treść jest bezpieczna do pokazania klientowi (HTTP 400). */
-export class ValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'ValidationError';
-  }
-}
-
 export function cleanString(val: unknown, maxLen = 250): string {
   if (typeof val !== 'string') return '';
   return val.trim().slice(0, maxLen);
@@ -52,6 +45,16 @@ export function cleanNumber(val: unknown, min = 0, max = 10_000_000, fallback = 
   const n = Number(val);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
+}
+
+export function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/** Data (RRRR-MM-DD, opcjonalnie z godziną) albo '' — zły tekst wywracałby widoki kalendarza. */
+export function cleanDate(val: unknown): string {
+  const text = cleanString(val, 40);
+  return /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/.test(text) && !Number.isNaN(Date.parse(text)) ? text : '';
 }
 
 export function isValidEmail(val: unknown): val is string {
@@ -122,7 +125,7 @@ export function sanitizeLaborItems(raw: unknown): LaborItem[] {
       description: cleanString(obj.description, 240) || 'Usługa serwisowa',
       hours,
       ratePerHour,
-      total: Math.round(hours * ratePerHour * 100) / 100
+      total: round2(hours * ratePerHour)
     };
   });
 }
@@ -142,7 +145,7 @@ export function sanitizePartItems(raw: unknown): OrderPartItem[] {
       name: cleanString(obj.name, 240) || 'Część',
       quantity,
       unitPrice,
-      total: Math.round(quantity * unitPrice * 100) / 100,
+      total: round2(quantity * unitPrice),
       status
     };
   });
@@ -176,20 +179,46 @@ export function sanitizeInspection(raw: unknown, fallback?: InspectionProtocol):
   };
 }
 
-export function sanitizeOrderPatch(body: Record<string, unknown>, existing?: { inspection?: InspectionProtocol }) {
-  const patch: Record<string, unknown> = {};
+type OrderPatch = Partial<
+  Pick<
+    RepairOrder,
+    | 'status'
+    | 'priority'
+    | 'repairBayId'
+    | 'assignedMechanicId'
+    | 'description'
+    | 'diagnosis'
+    | 'workPerformed'
+    | 'recommendations'
+    | 'customerIssues'
+    | 'laborItems'
+    | 'partItems'
+    | 'inspection'
+    | 'estimatedCompletionDate'
+    | 'completedDate'
+    | 'paymentStatus'
+    | 'paymentMethod'
+  >
+>;
+
+/** Przepuszcza tylko dozwolone pola zlecenia. Pusty tekst w polu opcjonalnym czyści je. */
+export function sanitizeOrderPatch(
+  body: Record<string, unknown>,
+  existing?: { inspection?: InspectionProtocol }
+): OrderPatch {
+  const patch: OrderPatch = {};
 
   if (body.status !== undefined) {
     if (!ORDER_STATUSES.includes(body.status as OrderStatus)) {
       throw new ValidationError('Nieprawidłowy status zlecenia.');
     }
-    patch.status = body.status;
+    patch.status = body.status as OrderStatus;
   }
   if (body.priority !== undefined) {
     if (!ORDER_PRIORITIES.includes(body.priority as OrderPriority)) {
       throw new ValidationError('Nieprawidłowy priorytet zlecenia.');
     }
-    patch.priority = body.priority;
+    patch.priority = body.priority as OrderPriority;
   }
   if (body.repairBayId !== undefined) {
     patch.repairBayId = cleanString(body.repairBayId, 64) || undefined;
@@ -225,30 +254,25 @@ export function sanitizeOrderPatch(body: Record<string, unknown>, existing?: { i
     patch.inspection = sanitizeInspection(body.inspection, existing?.inspection);
   }
   if (body.estimatedCompletionDate !== undefined) {
-    patch.estimatedCompletionDate = cleanString(body.estimatedCompletionDate, 64) || undefined;
+    patch.estimatedCompletionDate = cleanDate(body.estimatedCompletionDate) || undefined;
   }
   if (body.completedDate !== undefined) {
-    patch.completedDate = cleanString(body.completedDate, 64) || undefined;
+    patch.completedDate = cleanDate(body.completedDate) || undefined;
   }
   if (body.paymentStatus !== undefined && (PAYMENT_STATUSES as readonly string[]).includes(String(body.paymentStatus))) {
-    patch.paymentStatus = body.paymentStatus;
+    patch.paymentStatus = body.paymentStatus as RepairOrder['paymentStatus'];
   }
   if (body.paymentMethod !== undefined && (PAYMENT_METHODS as readonly string[]).includes(String(body.paymentMethod))) {
-    patch.paymentMethod = body.paymentMethod;
+    patch.paymentMethod = body.paymentMethod as RepairOrder['paymentMethod'];
   }
   return patch;
 }
 
+/** O zajętości stanowiska decydują zlecenia — ręcznie można zmienić tylko nazwę i tryb konserwacji. */
 export function sanitizeBayPatch(body: Record<string, unknown>, existing: RepairBay): RepairBay {
-  const status = BAY_STATUSES.includes(body.status as RepairBay['status'])
-    ? (body.status as RepairBay['status'])
-    : existing.status;
-  return {
-    ...existing,
-    name: body.name !== undefined ? cleanString(body.name, 100) || existing.name : existing.name,
-    status,
-    currentOrderId: body.currentOrderId !== undefined ? cleanString(body.currentOrderId, 64) || undefined : existing.currentOrderId
-  };
+  const name = cleanString(body.name, 100) || existing.name;
+  if (body.status === undefined || existing.currentOrderId) return { ...existing, name };
+  return { ...existing, name, status: body.status === 'konserwacja' ? 'konserwacja' : 'wolne' };
 }
 
 export function sanitizeMechanicInput(body: Record<string, unknown>): Omit<Mechanic, 'id'> {
@@ -283,8 +307,8 @@ export function sanitizeInventoryInput(body: Record<string, unknown>, existing?:
     manufacturer: cleanString(body.manufacturer ?? existing?.manufacturer, 100) || 'Nieznany',
     stockQuantity: Math.round(cleanNumber(body.stockQuantity ?? existing?.stockQuantity ?? 0, 0, 1_000_000, 0)),
     minStock: Math.round(cleanNumber(body.minStock ?? existing?.minStock ?? 1, 0, 100_000, 1)),
-    purchasePrice: Math.round(cleanNumber(body.purchasePrice ?? existing?.purchasePrice ?? 0, 0, 1_000_000, 0) * 100) / 100,
-    sellPrice: Math.round(cleanNumber(body.sellPrice ?? existing?.sellPrice ?? 0, 0, 1_000_000, 0) * 100) / 100,
+    purchasePrice: round2(cleanNumber(body.purchasePrice ?? existing?.purchasePrice ?? 0, 0, 1_000_000, 0)),
+    sellPrice: round2(cleanNumber(body.sellPrice ?? existing?.sellPrice ?? 0, 0, 1_000_000, 0)),
     unit: cleanString(body.unit ?? existing?.unit, 20) || 'szt.',
     location: cleanString(body.location ?? existing?.location, 80) || 'Magazyn'
   };

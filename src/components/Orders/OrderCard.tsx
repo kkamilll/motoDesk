@@ -16,7 +16,6 @@ import {
 interface OrderCardProps {
   order: RepairOrder;
   onOpenDetails: (id: string) => void;
-  compact?: boolean;
 }
 
 export const OrderCard: React.FC<OrderCardProps> = ({ order, onOpenDetails }) => {
@@ -48,7 +47,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onOpenDetails }) =>
           <span className="font-mono text-xs font-bold text-slate-500 group-hover:text-brand-600">
             {order.orderNumber}
           </span>
-          <span className={`text-[10px] px-2 py-0.5 rounded-full border ${priorityMeta.badge}`}>
+          <span className={`text-[11px] px-2 py-0.5 rounded-full border ${priorityMeta.badge}`}>
             {priorityMeta.label}
           </span>
           {order.customerApproved && (
@@ -87,7 +86,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onOpenDetails }) =>
           </h4>
           {vehicle?.year && (
             <div className="text-[11px] text-slate-500 font-medium">
-              {vehicle.year} r. • {vehicle.engine}
+              {vehicle.year} r. {vehicle.engine && `• ${vehicle.engine}`}
             </div>
           )}
         </div>
@@ -95,7 +94,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onOpenDetails }) =>
 
       {/* SECTION 2: CO ROBIMY */}
       <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 space-y-1">
-        <div className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">
+        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
           {order.workPerformed ? 'Wykonane prace' : 'Opis usterki'}
         </div>
         <p className="text-xs text-slate-700 line-clamp-2 leading-relaxed">
@@ -109,7 +108,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onOpenDetails }) =>
           <span className="text-slate-800 font-bold truncate">{customer?.name}</span>
           {damagesCount > 0 && (
             <span
-              className="shrink-0 flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md"
+              className="shrink-0 flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md"
               title={`${damagesCount} uszkodzeń w protokole`}
             >
               <AlertTriangle className="w-3 h-3" /> {damagesCount}
@@ -128,7 +127,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onOpenDetails }) =>
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
             {bay && (
               <span
-                className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded-md max-w-[110px] min-w-0"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded-md max-w-[110px] min-w-0"
                 title={bay.name}
               >
                 <MapPin className="w-2.5 h-2.5 shrink-0" />
@@ -137,7 +136,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, onOpenDetails }) =>
             )}
             {mechanic && (
               <span
-                className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md font-bold text-slate-800 border"
+                className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-md font-bold text-slate-800 border"
                 style={{ backgroundColor: `${mechanic.color}18`, borderColor: `${mechanic.color}66` }}
               >
                 <Wrench className="w-2.5 h-2.5" style={{ color: mechanic.color }} />

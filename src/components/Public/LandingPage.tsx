@@ -19,7 +19,9 @@ import {
   ClipboardCheck,
   AlertCircle
 } from 'lucide-react';
-import { DEFAULT_SETTINGS } from '../../data/initialData';
+import { DEFAULT_SETTINGS } from '../../data/defaultSettings';
+import { apiRequest } from '../../api/client';
+import { appUrl } from '../../paths';
 
 interface PublicWorkshopInfo {
   workshopName: string;
@@ -76,10 +78,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [bookingSuccess, setBookingSuccess] = useState<string | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
 
+  const todayIso = new Date().toISOString().split('T')[0];
+
   useEffect(() => {
-    fetch('/api/public/workshop')
-      .then(r => (r.ok ? r.json() : null))
-      .then((data: PublicWorkshopInfo | null) => {
+    apiRequest<PublicWorkshopInfo>('/api/public/workshop')
+      .then((data) => {
         if (data) setInfo(data);
       })
       .catch(() => {});
@@ -97,12 +100,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     setBookingSuccess(null);
     setSubmitting(true);
     try {
-      const res = await fetch('/api/public/bookings', {
+      const body = await apiRequest<{ message?: string }>('/api/public/bookings', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'AutoSerwisPro'
-        },
         body: JSON.stringify({
           customerName,
           phone,
@@ -114,10 +113,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           notes
         })
       });
-      const body = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
-      if (!res.ok) {
-        throw new Error(body.error || 'Nie udało się wysłać rezerwacji.');
-      }
       setBookingSuccess(body.message || 'Zgłoszenie przyjęte!');
       setCustomerName('');
       setPhone('');
@@ -174,10 +169,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
       {/* Public Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-xl backdrop-saturate-150 border-b border-slate-200/80 shadow-[0_1px_0_rgba(255,255,255,0.7),0_8px_24px_-16px_rgba(15,23,42,0.2)]">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
-          <a href="#top" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white font-black shadow-md shrink-0">
+          <a href="#top" className="flex items-center gap-2.5 min-w-0 group">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700 flex items-center justify-center text-white font-black shadow-glow ring-1 ring-white/30 shrink-0 transition-transform group-hover:scale-105">
               <Wrench className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div className="min-w-0">
@@ -223,13 +218,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </header>
 
       {/* HERO SECTION WITH REAL WORKSHOP PHOTOGRAPHY */}
-      <section id="top" className="bg-slate-900 text-white relative overflow-hidden">
+      <section id="top" className="bg-ink-950 text-white relative overflow-hidden">
         <img
-          src="/images/hero-workshop.jpg"
+          src={appUrl('/images/hero-workshop.jpg')}
           alt="Nowoczesna hala warsztatu samochodowego"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-40"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-35"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-900/85 to-slate-900/65" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink-950/95 via-ink-900/85 to-ink-900/65" />
+        <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-brand-500/20 blur-3xl" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 items-center relative z-10">
           <div className="lg:col-span-7 space-y-6">
@@ -386,7 +382,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all">
             <div className="aspect-[16/10] overflow-hidden bg-slate-200">
               <img
-                src="/images/hero-workshop.jpg"
+                src={appUrl('/images/hero-workshop.jpg')}
                 alt="Nowoczesna hala naprawcza z podnośnikami"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 loading="lazy"
@@ -400,7 +396,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all">
             <div className="aspect-[16/10] overflow-hidden bg-slate-200">
               <img
-                src="/images/service-diagnostics.jpg"
+                src={appUrl('/images/service-diagnostics.jpg')}
                 alt="Diagnostyka komputerowa ECU i OBD2"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 loading="lazy"
@@ -414,7 +410,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all">
             <div className="aspect-[16/10] overflow-hidden bg-slate-200">
               <img
-                src="/images/service-brakes.jpg"
+                src={appUrl('/images/service-brakes.jpg')}
                 alt="Serwis układu hamulcowego i zawieszenia"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 loading="lazy"
@@ -586,11 +582,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <input
                       type="date"
                       required
+                      min={todayIso}
                       value={preferredDate}
                       onChange={(e) => setPreferredDate(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-brand-500"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Adres e-mail (opcjonalnie)</label>
+                  <input
+                    type="email"
+                    placeholder="np. jan.kowalski@email.pl"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-brand-500"
+                  />
                 </div>
 
                 <div>
@@ -611,6 +619,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 >
                   {submitting ? 'Wysyłanie zgłoszenia...' : 'Wyślij rezerwację wizyty'}
                 </button>
+                <p className="text-xs text-slate-500">
+                  Dane z formularza ({info.workshopName}) wykorzystamy wyłącznie do umówienia i obsługi wizyty.
+                </p>
               </form>
             )}
           </div>

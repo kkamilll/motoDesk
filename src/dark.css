@@ -1,5 +1,5 @@
 /* Tryb ciemny panelu — przemapowanie jasnych klas Tailwind na ciemną paletę.
- * Plik generowany (skrypt gen_dark.py); działa, gdy <html> ma klasę .dark.
+ * Działa, gdy <html> ma klasę .dark. Nowa jasna klasa użyta w panelu wymaga wpisu poniżej.
  * Elementy z klasą .keep-light (wydruk A4, tablice rejestracyjne) pozostają jasne.
  */
 html.dark { color-scheme: dark; }

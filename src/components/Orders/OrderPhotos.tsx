@@ -146,7 +146,7 @@ export const OrderPhotos: React.FC<{ orderId: string }> = ({ orderId }) => {
             </div>
           </div>
           <img
-            src={`/api/photos/${preview.id}`}
+            src={preview.image ?? `/api/photos/${preview.id}`}
             alt="Zdjęcie z protokołu"
             className="max-w-full max-h-[80vh] rounded-xl object-contain"
             onClick={e => e.stopPropagation()}

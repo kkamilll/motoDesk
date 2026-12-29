@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useWorkshop } from '../../context/WorkshopContext';
-import { InventoryItem } from '../../types/workshop';
-import { formatCurrency } from '../../utils/formatters';
+import type { InventoryItem } from '../../types/workshop';
+import { PageHeader } from '../Common/PageHeader';
+import { PART_CATEGORIES, PartModal } from './PartModal';
+import { formatCurrency, pluralize } from '../../utils/formatters';
 import {
-  Package,
   Plus,
   Search,
   Filter,
@@ -11,40 +12,21 @@ import {
   Edit2,
   TrendingUp,
   DollarSign,
-  Boxes,
-  X,
-  CheckCircle2,
-  ArrowUpDown
+  Boxes
 } from 'lucide-react';
 
 export const InventoryView: React.FC = () => {
-  const { inventory, addInventoryItem, updateInventoryItem, adjustStock } = useWorkshop();
+  const { inventory, adjustStock, canManage } = useWorkshop();
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [filterLowStockOnly, setFilterLowStockOnly] = useState(false);
 
-  // Modal state
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
-
-  // Form state
-  const [sku, setSku] = useState('');
-  const [oem, setOem] = useState('');
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState<InventoryItem['category']>('Filtry');
-  const [manufacturer, setManufacturer] = useState('');
-  const [stockQty, setStockQty] = useState('5');
-  const [minStock, setMinStock] = useState('2');
-  const [purchasePrice, setPurchasePrice] = useState('50');
-  const [sellPrice, setSellPrice] = useState('85');
-  const [unit, setUnit] = useState('szt.');
-  const [location, setLocation] = useState('Regał A-01');
+  const [partModal, setPartModal] = useState<InventoryItem | 'new' | null>(null);
 
   // Warehouse Financials
   const totalPurchaseValue = inventory.reduce((sum, item) => sum + (item.purchasePrice * item.stockQuantity), 0);
   const totalSellValue = inventory.reduce((sum, item) => sum + (item.sellPrice * item.stockQuantity), 0);
-  const potentialProfit = totalSellValue - totalPurchaseValue;
   const lowStockCount = inventory.filter(i => i.stockQuantity <= i.minStock).length;
 
   // Filter items
@@ -64,73 +46,14 @@ export const InventoryView: React.FC = () => {
     return true;
   });
 
-  const openNewItem = () => {
-    setEditingItem(null);
-    setSku(`PART-${Date.now().toString().slice(-6)}`);
-    setOem('');
-    setName('');
-    setCategory('Filtry');
-    setManufacturer('');
-    setStockQty('5');
-    setMinStock('2');
-    setPurchasePrice('50');
-    setSellPrice('80');
-    setUnit('szt.');
-    setLocation('Regał A-01');
-    setIsModalOpen(true);
-  };
-
-  const openEditItem = (item: InventoryItem) => {
-    setEditingItem(item);
-    setSku(item.sku);
-    setOem(item.oemNumber || '');
-    setName(item.name);
-    setCategory(item.category);
-    setManufacturer(item.manufacturer);
-    setStockQty(item.stockQuantity.toString());
-    setMinStock(item.minStock.toString());
-    setPurchasePrice(item.purchasePrice.toString());
-    setSellPrice(item.sellPrice.toString());
-    setUnit(item.unit);
-    setLocation(item.location);
-    setIsModalOpen(true);
-  };
-
-  const saveItem = () => {
-    if (!name.trim() || !sku.trim()) {
-      alert('Uzupełnij nazwę części i kod SKU.');
-      return;
-    }
-
-    const payload = {
-      sku: sku.trim().toUpperCase(),
-      oemNumber: oem.trim().toUpperCase() || undefined,
-      name: name.trim(),
-      category,
-      manufacturer: manufacturer.trim() || 'Nieznany',
-      stockQuantity: parseInt(stockQty) || 0,
-      minStock: parseInt(minStock) || 1,
-      purchasePrice: parseFloat(purchasePrice) || 0,
-      sellPrice: parseFloat(sellPrice) || 0,
-      unit,
-      location: location.trim() || 'Magazyn główny'
-    };
-
-    if (editingItem) {
-      updateInventoryItem(editingItem.id, payload);
-    } else {
-      addInventoryItem(payload);
-    }
-
-    setIsModalOpen(false);
-  };
-
   return (
     <div className="space-y-4">
+      <PageHeader title="Magazyn" subtitle={pluralize(inventory.length, 'pozycja', 'pozycje', 'pozycji')} />
+
       {/* KPI Cards: Inventory Value & Low stock alerts */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white border border-slate-200 p-3 sm:p-4 rounded-2xl flex items-center gap-3 min-w-0">
-          <div className="hidden sm:flex shrink-0 w-11 h-11 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-sky-600">
+          <div className="hidden sm:flex shrink-0 w-11 h-11 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 items-center justify-center text-sky-600">
             <Boxes className="w-6 h-6" />
           </div>
           <div className="min-w-0">
@@ -142,7 +65,7 @@ export const InventoryView: React.FC = () => {
         </div>
 
         <div className="bg-white border border-slate-200 p-3 sm:p-4 rounded-2xl flex items-center gap-3 min-w-0">
-          <div className="hidden sm:flex shrink-0 w-11 h-11 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600">
+          <div className="hidden sm:flex shrink-0 w-11 h-11 rounded-2xl bg-blue-500/10 border border-blue-500/20 items-center justify-center text-blue-600">
             <DollarSign className="w-6 h-6" />
           </div>
           <div className="min-w-0">
@@ -154,7 +77,7 @@ export const InventoryView: React.FC = () => {
         </div>
 
         <div className="bg-white border border-slate-200 p-3 sm:p-4 rounded-2xl flex items-center gap-3 min-w-0">
-          <div className="hidden sm:flex shrink-0 w-11 h-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600">
+          <div className="hidden sm:flex shrink-0 w-11 h-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center text-emerald-600">
             <TrendingUp className="w-6 h-6" />
           </div>
           <div className="min-w-0">
@@ -181,9 +104,9 @@ export const InventoryView: React.FC = () => {
           <div className="min-w-0">
             <span className="text-xs text-slate-500">Niski stan</span>
             <div className={`text-base sm:text-xl font-black font-mono truncate ${lowStockCount > 0 ? 'text-amber-700' : 'text-slate-500'}`}>
-              {lowStockCount} {lowStockCount === 1 ? 'część' : 'części'}
+              {pluralize(lowStockCount, 'część', 'części', 'części')}
             </div>
-            <span className="text-[10px] text-amber-500 underline">
+            <span className="text-[11px] text-amber-700 underline">
               {filterLowStockOnly ? 'Pokaż wszystkie' : 'Filtruj braki'}
             </span>
           </div>
@@ -212,24 +135,22 @@ export const InventoryView: React.FC = () => {
               className="w-full sm:w-auto bg-slate-50 border border-slate-300 text-sm rounded-xl px-3 py-2 text-slate-800 font-medium focus:outline-none focus:border-brand-500"
             >
               <option value="all">Wszystkie kategorie</option>
-              <option value="Filtry">Filtry</option>
-              <option value="Oleje i płyny">Oleje i płyny</option>
-              <option value="Układ hamulcowy">Układ hamulcowy</option>
-              <option value="Zawieszenie">Zawieszenie</option>
-              <option value="Silnik">Silnik</option>
-              <option value="Elektryka">Elektryka</option>
-              <option value="Inne">Inne</option>
+              {PART_CATEGORIES.map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
             </select>
           </div>
         </div>
 
-        <button
-          onClick={openNewItem}
-          className="w-full sm:w-auto flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition-all shadow-sm active:scale-95 whitespace-nowrap"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Dodaj Część</span>
-        </button>
+        {canManage && (
+          <button
+            onClick={() => setPartModal('new')}
+            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition-all shadow-sm active:scale-95 whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Dodaj część</span>
+          </button>
+        )}
       </div>
 
       {/* MOBILE VIEW (< md): Touch-friendly Inventory Cards */}
@@ -250,12 +171,15 @@ export const InventoryView: React.FC = () => {
                       {item.sku} • {item.location}
                     </div>
                   </div>
-                  <button
-                    onClick={() => openEditItem(item)}
-                    className="p-2 text-slate-400 hover:text-brand-600 rounded-lg bg-slate-50 shrink-0"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
+                  {canManage && (
+                    <button
+                      onClick={() => setPartModal(item)}
+                      aria-label={`Edytuj część ${item.name}`}
+                      className="p-2 text-slate-400 hover:text-brand-600 rounded-lg bg-slate-50 shrink-0"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100">
@@ -324,7 +248,7 @@ export const InventoryView: React.FC = () => {
                       <td className="py-3 px-4 font-mono">
                         <div className="font-bold text-slate-900 whitespace-nowrap">{item.sku}</div>
                         {item.oemNumber && (
-                          <div className="text-[10px] text-slate-500 whitespace-nowrap">OEM: {item.oemNumber}</div>
+                          <div className="text-[11px] text-slate-500 whitespace-nowrap">OEM: {item.oemNumber}</div>
                         )}
                       </td>
 
@@ -338,7 +262,7 @@ export const InventoryView: React.FC = () => {
 
                       {/* Category */}
                       <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded-lg text-[10px] bg-slate-50 border border-slate-200 text-slate-700 font-semibold whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-lg text-[11px] bg-slate-50 border border-slate-200 text-slate-700 font-semibold whitespace-nowrap">
                           {item.category}
                         </span>
                       </td>
@@ -352,8 +276,10 @@ export const InventoryView: React.FC = () => {
                       <td className="py-3 px-4 text-center">
                         <div className="inline-flex items-center gap-2">
                           <button
-                            onClick={() => adjustStock(item.id, -1)}
-                            className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm"
+                            onClick={() => void adjustStock(item.id, -1)}
+                            disabled={item.stockQuantity === 0}
+                            aria-label={`Zdejmij 1 sztukę: ${item.name}`}
+                            className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm disabled:opacity-50"
                             title="Zdejmij 1 sztukę"
                           >
                             -
@@ -364,14 +290,15 @@ export const InventoryView: React.FC = () => {
                               {item.stockQuantity} {item.unit}
                             </span>
                             {isLow && (
-                              <div className="text-[9px] text-amber-500 font-bold uppercase tracking-wider">
+                              <div className="text-[11px] text-amber-700 font-bold uppercase tracking-wider">
                                 Min: {item.minStock}
                               </div>
                             )}
                           </div>
 
                           <button
-                            onClick={() => adjustStock(item.id, 1)}
+                            onClick={() => void adjustStock(item.id, 1)}
+                            aria-label={`Przyjmij 1 sztukę: ${item.name}`}
                             className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm"
                             title="Przyjmij 1 sztukę"
                           >
@@ -391,19 +318,22 @@ export const InventoryView: React.FC = () => {
                       </td>
 
                       {/* Margin */}
-                      <td className="py-3 px-4 text-right font-mono font-semibold text-emerald-600">
-                        +{marginPercent}%
+                      <td className={`py-3 px-4 text-right font-mono font-semibold ${marginPercent < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                        {marginPercent > 0 ? '+' : ''}{marginPercent}%
                       </td>
 
                       {/* Edit */}
                       <td className="py-3 px-4 text-center">
-                        <button
-                          onClick={() => openEditItem(item)}
-                          className="p-1.5 text-slate-500 hover:text-brand-600 hover:bg-slate-100 rounded-lg transition-colors"
-                          title="Edytuj kartotekę części"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
+                        {canManage && (
+                          <button
+                            onClick={() => setPartModal(item)}
+                            className="p-1.5 text-slate-500 hover:text-brand-600 hover:bg-slate-100 rounded-lg transition-colors"
+                            title="Edytuj część"
+                            aria-label={`Edytuj część ${item.name}`}
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -414,167 +344,7 @@ export const InventoryView: React.FC = () => {
         </div>
       </div>
 
-      {/* INVENTORY MODAL */}
-      {isModalOpen && (
-        <div className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/55 backdrop-blur-sm">
-          <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-lg p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="font-bold text-base text-slate-900">
-                {editingItem ? 'Edycja Części Magazynowej' : 'Dodaj Część do Magazynu'}
-              </h3>
-              <button onClick={() => setIsModalOpen(false)}>
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-slate-500 block mb-1">Kod SKU / Warsztatowy *</label>
-                  <input
-                    type="text"
-                    value={sku}
-                    onChange={(e) => setSku(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-500 block mb-1">Numer OEM (katalogowy)</label>
-                  <input
-                    type="text"
-                    placeholder="np. 03N 115 562"
-                    value={oem}
-                    onChange={(e) => setOem(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-slate-500 block mb-1">Nazwa części *</label>
-                <input
-                  type="text"
-                  placeholder="np. Klocki hamulcowe ATE Ceramic przód"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-slate-500 block mb-1">Kategoria</label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as any)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900"
-                  >
-                    <option value="Filtry">Filtry</option>
-                    <option value="Oleje i płyny">Oleje i płyny</option>
-                    <option value="Układ hamulcowy">Układ hamulcowy</option>
-                    <option value="Zawieszenie">Zawieszenie</option>
-                    <option value="Silnik">Silnik</option>
-                    <option value="Elektryka">Elektryka</option>
-                    <option value="Inne">Inne</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-slate-500 block mb-1">Producent / Marka</label>
-                  <input
-                    type="text"
-                    placeholder="np. Bosch, Motul, Lemförder"
-                    value={manufacturer}
-                    onChange={(e) => setManufacturer(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="text-slate-500 block mb-1">Ilość na stanie</label>
-                  <input
-                    type="number"
-                    value={stockQty}
-                    onChange={(e) => setStockQty(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 font-mono text-center"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-500 block mb-1">Stan minimalny</label>
-                  <input
-                    type="number"
-                    value={minStock}
-                    onChange={(e) => setMinStock(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 font-mono text-center"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-500 block mb-1">Jednostka</label>
-                  <input
-                    type="text"
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 text-center"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-slate-500 block mb-1">Cena zakupu netto (zł)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={purchasePrice}
-                    onChange={(e) => setPurchasePrice(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-500 block mb-1">Cena sprzedaży brutto (zł)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={sellPrice}
-                    onChange={(e) => setSellPrice(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-slate-500 block mb-1">Lokalizacja na magazynie (regał/półka)</label>
-                <input
-                  type="text"
-                  placeholder="np. Regał B-03, Półka 2"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl"
-              >
-                Anuluj
-              </button>
-              <button
-                type="button"
-                onClick={saveItem}
-                className="px-5 py-2 bg-brand-500 hover:bg-brand-400 text-white text-xs font-bold rounded-xl"
-              >
-                Zapisz Część
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {partModal && <PartModal item={partModal === 'new' ? undefined : partModal} onClose={() => setPartModal(null)} />}
     </div>
   );
 };
-

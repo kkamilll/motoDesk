@@ -10,13 +10,25 @@ export class ApiError extends Error {
   }
 }
 
+/** Wersja na GitHub Pages: bez serwera, z fikcyjnymi danymi w przeglądarce. */
+export const IS_DEMO = import.meta.env.MODE === 'demo';
+
+const CSRF_HEADER_VALUE = 'MotoDesk';
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
+  if (import.meta.env.MODE === 'demo') {
+    const { demoRequest } = await import('../demo/backend');
+    const { status, body } = await demoRequest(path, options.method, options.body as string | undefined);
+    if (status >= 400) throw new ApiError((body as { error?: string }).error ?? `Błąd (${status})`, status);
+    return body as T;
+  }
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'X-Requested-With': 'AutoSerwisPro',
+    'X-Requested-With': CSRF_HEADER_VALUE,
     ...(options.headers as Record<string, string> | undefined)
   };
 

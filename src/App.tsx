@@ -17,6 +17,8 @@ import { PrintOrderInvoice } from './components/Print/PrintOrderInvoice';
 import { AuthScreen } from './components/Auth/AuthScreen';
 import { PublicStatusPage } from './components/Public/PublicStatusPage';
 import { LandingPage } from './components/Public/LandingPage';
+import { IS_DEMO } from './api/client';
+import { appUrl, currentPath } from './paths';
 import {
   CheckCircle2,
   AlertCircle,
@@ -29,8 +31,13 @@ import {
 } from 'lucide-react';
 
 function extractPublicTrackingCodeFromUrl(): string | null {
-  const match = window.location.pathname.match(/^\/status\/([^/]+)$/i);
-  return match ? decodeURIComponent(match[1]) : null;
+  const match = currentPath().match(/^\/status\/([^/]+)$/i);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1]; // uszkodzony link nie może wywrócić strony
+  }
 }
 
 const MOBILE_TABS: Array<{ id: AppView; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -55,35 +62,35 @@ const AppContent: React.FC = () => {
     extractPublicTrackingCodeFromUrl()
   );
   const [showStaffLogin, setShowStaffLogin] = useState<boolean>(() =>
-    /^\/(panel|login)/i.test(window.location.pathname)
+    /^\/(panel|login)/i.test(currentPath())
   );
 
   useEffect(() => {
     const onPopState = () => {
       setPublicTrackCode(extractPublicTrackingCodeFromUrl());
-      setShowStaffLogin(/^\/(panel|login)/i.test(window.location.pathname));
+      setShowStaffLogin(/^\/(panel|login)/i.test(currentPath()));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const openPublicTracker = (code: string) => {
-    window.history.pushState(null, '', `/status/${encodeURIComponent(code)}`);
+    window.history.pushState(null, '', appUrl(`/status/${encodeURIComponent(code)}`));
     setPublicTrackCode(code);
   };
 
   const closePublicTracker = () => {
-    window.history.pushState(null, '', '/');
+    window.history.pushState(null, '', appUrl('/'));
     setPublicTrackCode(null);
   };
 
   const openStaffLogin = () => {
-    window.history.pushState(null, '', '/panel');
+    window.history.pushState(null, '', appUrl('/panel'));
     setShowStaffLogin(true);
   };
 
   const backToLanding = () => {
-    window.history.pushState(null, '', '/');
+    window.history.pushState(null, '', appUrl('/'));
     setShowStaffLogin(false);
   };
 
@@ -111,7 +118,7 @@ const AppContent: React.FC = () => {
         <AuthScreen
           onAuthenticated={(user) => {
             setCurrentUser(user);
-            window.history.replaceState(null, '', '/panel');
+            if (!currentPath().startsWith('/panel')) window.history.replaceState(null, '', appUrl('/panel'));
           }}
           onOpenPublicTracker={openPublicTracker}
           onBackToSite={backToLanding}
@@ -129,7 +136,7 @@ const AppContent: React.FC = () => {
   return (
     <div className="app-shell min-h-screen text-slate-900 flex flex-col overflow-x-clip">
       {/* Top Navbar */}
-      <Navbar onToggleSidebar={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)} />
+      <Navbar />
 
       {/* Main Workspace: Sidebar + Content (min-w-0 prevents flex horizontal blowout!) */}
       <div className="flex-1 flex w-full min-w-0">
@@ -213,9 +220,14 @@ const AppContent: React.FC = () => {
   );
 };
 
-export const App: React.FC = () => {
+const App: React.FC = () => {
   return (
     <WorkshopProvider>
+      {IS_DEMO && (
+        <div role="note" className="no-print bg-ink-900 text-slate-200 text-xs text-center px-4 py-2">
+          Wersja demonstracyjna: fikcyjny warsztat, a zmiany zapisują się tylko w tej przeglądarce.
+        </div>
+      )}
       <AppContent />
     </WorkshopProvider>
   );

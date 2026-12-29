@@ -1,5 +1,7 @@
 import React from 'react';
+import { trackingUrl } from '../../paths';
 import { useWorkshop } from '../../context/WorkshopContext';
+import { useEscapeKey } from '../../hooks';
 import { LicensePlate } from '../Common/LicensePlate';
 import { formatCurrency, formatDate, STATUS_CONFIG } from '../../utils/formatters';
 import {
@@ -28,6 +30,8 @@ export const ClientReportModal: React.FC = () => {
     showToast
   } = useWorkshop();
 
+  useEscapeKey(() => setClientReportOrderId(null), clientReportOrderId !== null);
+
   if (!clientReportOrderId) return null;
   const order = orders.find(o => o.id === clientReportOrderId);
   if (!order) return null;
@@ -36,7 +40,7 @@ export const ClientReportModal: React.FC = () => {
   const customer = getCustomer(order.customerId);
   const mechanic = getMechanic(order.assignedMechanicId);
   const statusMeta = STATUS_CONFIG[order.status];
-  const vatRate = settings.vatRate || 23;
+  const vatRate = settings.vatRate;
   const netTotal = order.grandTotal / (1 + vatRate / 100);
 
   return (
@@ -61,7 +65,7 @@ export const ClientReportModal: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => {
-                const url = `${window.location.origin}/status/${order.trackingCode}`;
+                const url = trackingUrl(order.trackingCode);
                 navigator.clipboard?.writeText(url).then(() => {
                   showToast(`Skopiowano link dla klienta: ${order.trackingCode}`);
                 }).catch(() => {

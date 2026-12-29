@@ -8,20 +8,16 @@ import {
   Search,
   Plus,
   Clock,
-  Menu,
   LogOut,
   X,
   Moon,
   Sun
 } from 'lucide-react';
 
-interface NavbarProps {
-  onToggleSidebar?: () => void;
-}
-
-export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
+export const Navbar: React.FC = () => {
   const {
-    setIsNewOrderOpen,
+    openNewOrder,
+    canManage,
     bays,
     setCurrentView,
     currentUser,
@@ -34,7 +30,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
+    const timer = setInterval(() => setTime(new Date()), 10_000);
     return () => clearInterval(timer);
   }, []);
 
@@ -44,16 +40,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
     <header className="no-print h-16 bg-white/80 backdrop-blur-xl backdrop-saturate-150 border-b border-slate-200/70 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-40 shadow-[0_1px_0_rgba(255,255,255,0.6),0_8px_24px_-16px_rgba(15,23,42,0.25)] select-none">
       {/* Left: Mobile hamburger & Brand */}
       <div className="flex items-center gap-2.5 min-w-0">
-        {onToggleSidebar && (
-          <button
-            onClick={onToggleSidebar}
-            className="md:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl shrink-0"
-            aria-label="Otwórz menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-        )}
-
         <div
           onClick={() => setCurrentView('dashboard')}
           className="flex items-center gap-2.5 cursor-pointer group min-w-0"
@@ -106,23 +92,25 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         >
           <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
           <span className="text-slate-900 font-bold">{occupiedBaysCount}/{bays.length}</span>
-          <span className="text-slate-600 font-medium">podnośników</span>
+          <span className="text-slate-600 font-medium">stanowisk</span>
         </button>
 
-        <button
-          onClick={() => setIsNewOrderOpen(true)}
-          className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm transition-all active:scale-95"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span className="hidden sm:inline">Nowe Zlecenie</span>
-          <span className="sm:hidden">Dodaj</span>
-        </button>
+        {canManage && (
+          <button
+            onClick={() => openNewOrder()}
+            className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm transition-all active:scale-95"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <span className="hidden sm:inline">Nowe zlecenie</span>
+            <span className="sm:hidden">Dodaj</span>
+          </button>
+        )}
 
         {currentUser && (
           <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
             <div className="hidden xl:block text-right">
               <div className="text-xs font-bold text-slate-800 leading-tight">{currentUser.name}</div>
-              <div className="text-[10px] uppercase tracking-wider text-brand-600 font-bold">{currentUser.role}</div>
+              <div className="text-[11px] uppercase tracking-wider text-brand-600 font-bold">{currentUser.role}</div>
             </div>
             <div
               className="hidden sm:flex w-9 h-9 rounded-full bg-gradient-to-br from-ink-700 to-ink-950 text-white text-xs font-bold items-center justify-center ring-2 ring-white shadow-soft"
@@ -139,6 +127,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
               onClick={() => void logout()}
               className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
               title="Wyloguj się"
+              aria-label="Wyloguj się"
             >
               <LogOut className="w-4 h-4" />
             </button>

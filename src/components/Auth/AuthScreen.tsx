@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Wrench, Lock, Mail, User, ArrowRight, Search, AlertCircle, KeyRound } from 'lucide-react';
-import { apiRequest } from '../../api/client';
+import { apiRequest, IS_DEMO } from '../../api/client';
+import { DemoLogin } from '../../demo/DemoLogin';
+import { appUrl } from '../../paths';
 import type { UserAccount } from '../../types/workshop';
 
 interface AuthScreenProps {
@@ -15,7 +17,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   onBackToSite
 }) => {
   const [needsSetup, setNeedsSetup] = useState(false);
-  const [isDev, setIsDev] = useState(false);
+  const [devLogin, setDevLogin] = useState<string>();
   const [requiresSetupToken, setRequiresSetupToken] = useState(false);
   const [setupAvailable, setSetupAvailable] = useState(true);
   const [setupToken, setSetupToken] = useState('');
@@ -27,17 +29,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [trackingCode, setTrackingCode] = useState('');
 
   useEffect(() => {
-    apiRequest<{ needsSetup: boolean; isDev: boolean; requiresSetupToken?: boolean; setupAvailable?: boolean }>(
+    if (IS_DEMO) return;
+    apiRequest<{ needsSetup: boolean; devLogin?: string; requiresSetupToken?: boolean; setupAvailable?: boolean }>(
       '/api/auth/setup-status'
     )
       .then((res) => {
         setNeedsSetup(res.needsSetup);
-        setIsDev(res.isDev);
+        setDevLogin(res.devLogin);
         setRequiresSetupToken(Boolean(res.requiresSetupToken));
         setSetupAvailable(res.setupAvailable !== false);
-        if (res.isDev && !res.needsSetup) {
-          setEmail('admin@autoserwis.pl');
-        }
+        if (res.devLogin) setEmail(prev => prev || res.devLogin!);
       })
       .catch(() => {});
   }, []);
@@ -86,7 +87,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         {/* Left: Deep Graphite Brand Panel with Workshop Photo */}
         <div className="lg:col-span-5 bg-slate-900 text-white p-7 sm:p-8 flex flex-col justify-between space-y-6 relative overflow-hidden">
           <img
-            src="/images/hero-workshop.jpg"
+            src={appUrl('/images/hero-workshop.jpg')}
             alt=""
             aria-hidden="true"
             className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
@@ -99,8 +100,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="font-black text-xl tracking-tight text-white">AUTOSERWIS</span>
-                  <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-brand-500 text-white">PRO</span>
+                  <span className="font-black text-xl tracking-tight text-white">MOTODESK</span>
                 </div>
                 <span className="text-xs text-slate-400">System Zarządzania Warsztatem</span>
               </div>
@@ -135,6 +135,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
         {/* Right: Crisp White Login / Setup Form */}
         <div className="lg:col-span-7 bg-white p-7 sm:p-10 flex flex-col justify-center">
+          {IS_DEMO ? <DemoLogin onAuthenticated={onAuthenticated} /> : <>
           <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-brand-600 mb-2">
             <Lock className="w-3.5 h-3.5" />
             <span>{needsSetup ? 'Pierwsza konfiguracja' : 'Logowanie do systemu'}</span>
@@ -257,12 +258,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </button>
           </form>
 
-          {isDev && !needsSetup && (
-            <div className="mt-5 p-3 bg-slate-100 border border-slate-200 rounded-xl text-[11px] text-slate-600 flex items-center justify-between">
+          {devLogin && (
+            <div className="mt-5 p-3 bg-slate-100 border border-slate-200 rounded-xl text-[11px] text-slate-600 flex items-center justify-between gap-2">
               <span className="font-semibold">Konto DEV:</span>
-              <span className="font-mono font-bold text-slate-900">admin@autoserwis.pl / admin123</span>
+              <span className="font-mono font-bold text-slate-900">{devLogin} / admin123</span>
             </div>
           )}
+          </>}
         </div>
       </div>
     </div>

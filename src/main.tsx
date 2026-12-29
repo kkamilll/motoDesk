@@ -2,8 +2,11 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ApiError } from './api/client';
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/jetbrains-mono';
 import './index.css';
 import './dark.css';
+import { appUrl } from './paths';
 import { initTheme } from './theme';
 
 initTheme();
@@ -25,6 +28,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 // PWA: rejestracja service workera tylko w wersji produkcyjnej (w trybie dev przeszkadzałby w HMR)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    navigator.serviceWorker.register(appUrl('/sw.js')).catch(() => undefined);
   });
 }

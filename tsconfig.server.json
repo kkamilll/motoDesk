@@ -10,5 +10,6 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["server/**/*", "src/types/**/*", "src/data/initialData.ts"]
+  "include": ["server/**/*", "src/types/**/*", "src/data/defaultSettings.ts"],
+  "exclude": ["server/__tests__/**/*"]
 }

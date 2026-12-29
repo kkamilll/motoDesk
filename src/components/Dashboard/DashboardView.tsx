@@ -1,8 +1,9 @@
 import React from 'react';
+import { PageHeader } from '../Common/PageHeader';
 import { useWorkshop } from '../../context/WorkshopContext';
 import { LicensePlate } from '../Common/LicensePlate';
 import { RemindersPanel } from '../Reminders/RemindersPanel';
-import { formatCurrency, STATUS_CONFIG, PRIORITY_CONFIG } from '../../utils/formatters';
+import { formatCurrency, pluralizePl, STATUS_CONFIG, PRIORITY_CONFIG } from '../../utils/formatters';
 import type { OrderStatus } from '../../types/workshop';
 import {
   Wrench,
@@ -80,7 +81,7 @@ export const DashboardView: React.FC = () => {
     setSelectedOrderId,
     setPrintingOrderId,
     setClientReportOrderId,
-    setIsNewOrderOpen,
+    openNewOrder,
     setCurrentView,
     setOrderStatus,
     getVehicle,
@@ -90,6 +91,7 @@ export const DashboardView: React.FC = () => {
     currentUser
   } = useWorkshop();
 
+  const isMechanic = currentUser?.role === 'mechanik';
   const pendingBookings = bookings.filter(b => b.status === 'nowe' || b.status === 'potwierdzone');
   const activeOrders = orders.filter(o => o.status !== 'zakonczone');
   const readyOrders = orders.filter(o => o.status === 'gotowe');
@@ -101,6 +103,7 @@ export const DashboardView: React.FC = () => {
   const totalRevenue = orders.reduce((sum, o) => sum + o.grandTotal, 0);
   const totalLabor = orders.reduce((sum, o) => sum + o.totalLabor, 0);
   const occupiedBaysCount = bays.filter(b => b.status === 'zajete').length;
+  const freeBaysCount = bays.filter(b => b.status === 'wolne').length;
 
   const todayFormatted = new Intl.DateTimeFormat('pl-PL', {
     weekday: 'long',
@@ -112,32 +115,27 @@ export const DashboardView: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Compact Command Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            Pulpit
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            <span className="capitalize">{todayFormatted}</span>
-          </p>
-        </div>
-
+      <PageHeader title="Pulpit" subtitle={todayFormatted[0].toUpperCase() + todayFormatted.slice(1)}>
         <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
-          <button
-            onClick={() => setIsNewOrderOpen(true)}
-            className="flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm active:scale-95 transition-all whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>Przyjmij Pojazd</span>
-          </button>
+          {!isMechanic && (
+            <button
+              onClick={() => openNewOrder()}
+              className="flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm active:scale-95 transition-all whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>Przyjmij pojazd</span>
+            </button>
+          )}
           <button
             onClick={() => setCurrentView('orders')}
-            className="flex items-center justify-center px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm shadow-sm transition-colors whitespace-nowrap"
+            className={`flex items-center justify-center px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm shadow-sm transition-colors whitespace-nowrap ${
+              isMechanic ? 'col-span-2' : ''
+            }`}
           >
-            Tablica Kanban
+            Tablica zleceń
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {/* NEW ONLINE BOOKINGS FROM PUBLIC WEBSITE */}
       {pendingBookings.length > 0 && (
@@ -180,21 +178,25 @@ export const DashboardView: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                  <button
-                    onClick={() => void convertBookingToOrder(b.id)}
-                    className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition-colors"
-                  >
-                    + Przyjmij jako zlecenie
-                  </button>
-                  <button
-                    onClick={() => void deleteBooking(b.id)}
-                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
-                    title="Odrzuć / usuń zgłoszenie"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+                {!isMechanic && (
+                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      onClick={() => void convertBookingToOrder(b.id)}
+                      className="flex-1 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition-colors"
+                    >
+                      Przyjmij jako zlecenie
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (window.confirm(`Usunąć zgłoszenie: ${b.customerName}?`)) void deleteBooking(b.id);
+                      }}
+                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
+                      title="Odrzuć / usuń zgłoszenie"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -278,8 +280,8 @@ export const DashboardView: React.FC = () => {
         </div>
       )}
 
-      {/* 4 Core KPIs (2x2 mobile, 4-col desktop) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* Core KPIs */}
+      <div className={`grid grid-cols-2 ${isMechanic ? 'lg:grid-cols-2' : 'lg:grid-cols-4'} gap-3 sm:gap-4`}>
         {/* Kafel wyróżniony — ciemny, z poświatą marki */}
         <button
           type="button"
@@ -295,7 +297,8 @@ export const DashboardView: React.FC = () => {
           </div>
           <div className="relative text-3xl sm:text-4xl font-black font-mono mt-2 tracking-tight">{activeOrders.length}</div>
           <div className="relative text-xs text-slate-400 mt-1">
-            <span className="text-emerald-400 font-bold">{readyOrders.length}</span> gotowych do wydania
+            <span className="text-emerald-400 font-bold">{readyOrders.length}</span>{' '}
+            {pluralizePl(readyOrders.length, 'gotowe do wydania', 'gotowe do wydania', 'gotowych do wydania')}
           </div>
         </button>
 
@@ -309,29 +312,33 @@ export const DashboardView: React.FC = () => {
               {occupiedBaysCount} <span className="text-base text-slate-400">/ {bays.length}</span>
             </>
           }
-          hint={`${bays.length - occupiedBaysCount} stanowiska wolne`}
+          hint={`${freeBaysCount} ${pluralizePl(freeBaysCount, 'stanowisko wolne', 'stanowiska wolne', 'stanowisk wolnych')}`}
           progress={bays.length ? occupiedBaysCount / bays.length : 0}
         />
 
-        <StatTile
-          label="Do rozliczenia"
-          icon={Wallet}
-          tone="amber"
-          onClick={() => setCurrentView('orders')}
-          value={formatCurrency(unpaidTotal)}
-          valueClassName="text-amber-700"
-          hint={`${unpaidOrders.length} nieopłacone zlecenia`}
-        />
+        {!isMechanic && (
+          <>
+            <StatTile
+              label="Do rozliczenia"
+              icon={Wallet}
+              tone="amber"
+              onClick={() => setCurrentView('orders')}
+              value={formatCurrency(unpaidTotal)}
+              valueClassName="text-amber-700"
+              hint={`${unpaidOrders.length} ${pluralizePl(unpaidOrders.length, 'nieopłacone zlecenie', 'nieopłacone zlecenia', 'nieopłaconych zleceń')}`}
+            />
 
-        <StatTile
-          label="Obrót łączny"
-          icon={TrendingUp}
-          tone="emerald"
-          onClick={() => setCurrentView(currentUser?.role === 'mechanik' ? 'orders' : 'reports')}
-          value={formatCurrency(totalRevenue)}
-          valueClassName="text-emerald-700"
-          hint={`Robocizna: ${formatCurrency(totalLabor)}`}
-        />
+            <StatTile
+              label="Obrót łączny"
+              icon={TrendingUp}
+              tone="emerald"
+              onClick={() => setCurrentView('reports')}
+              value={formatCurrency(totalRevenue)}
+              valueClassName="text-emerald-700"
+              hint={`Robocizna: ${formatCurrency(totalLabor)}`}
+            />
+          </>
+        )}
       </div>
 
       {/* Main Split: Active Cars Table (8 cols) + Live Bays & Team (4 cols) */}
@@ -355,7 +362,7 @@ export const DashboardView: React.FC = () => {
 
           {activeOrders.length === 0 ? (
             <div className="p-10 text-center text-sm text-slate-400">
-              Brak aktywnych zleceń. Kliknij „Przyjmij Pojazd”, aby dodać pierwsze auto.
+              Brak aktywnych zleceń. Kliknij „Przyjmij pojazd”, aby dodać pierwsze auto.
             </div>
           ) : (
             <div className="divide-y divide-slate-200">
@@ -386,19 +393,19 @@ export const DashboardView: React.FC = () => {
                               {order.orderNumber}
                             </span>
                             {order.priority === 'pilny' && (
-                              <span className={`text-[10px] px-2 py-0.5 rounded-full border ${priorityMeta.badge}`}>
+                              <span className={`text-[11px] px-2 py-0.5 rounded-full border ${priorityMeta.badge}`}>
                                 PILNY
                               </span>
                             )}
                             {order.customerApproved && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                                 <CheckCircle2 className="w-3 h-3" /> Zaakceptowano
                               </span>
                             )}
                           </div>
                           {vehicle && (
                             <div className="text-xs text-slate-500 mt-0.5">
-                              {vehicle.year} r. • {vehicle.engine} • {vehicle.fuelType} •{' '}
+                              {vehicle.year} r. {vehicle.engine && `• ${vehicle.engine}`} • {vehicle.fuelType} •{' '}
                               <span className="font-mono font-semibold text-slate-700">
                                 {order.inspection.mileageIn.toLocaleString('pl-PL')} km
                               </span>
@@ -429,7 +436,7 @@ export const DashboardView: React.FC = () => {
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
                       {/* Box A: GDZIE I KTO */}
                       <div className="md:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
-                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
                           Gdzie stoi • Kto robi • Klient
                         </div>
                         <div className="flex items-center gap-1.5 font-bold text-sky-700">
@@ -457,7 +464,7 @@ export const DashboardView: React.FC = () => {
 
                       {/* Box B: CO DO ZROBIENIA / CO ZROBIONO */}
                       <div className="md:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
-                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
                           {order.workPerformed ? 'Co zostało zrobione' : 'Zakres naprawy / Diagnoza'}
                         </div>
                         <p className="text-xs text-slate-800 font-medium leading-relaxed line-clamp-2">
@@ -476,14 +483,14 @@ export const DashboardView: React.FC = () => {
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="flex items-center justify-between md:block md:text-right">
-                          <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
                             Kosztorys brutto
                           </div>
                           <div>
                             <div className="font-mono font-black text-base text-slate-900">
                               {formatCurrency(order.grandTotal)}
                             </div>
-                            <span className={`text-[10px] font-bold ${order.paymentStatus === 'oplacone' ? 'text-emerald-600' : 'text-amber-600'}`}>
+                            <span className={`text-[11px] font-bold ${order.paymentStatus === 'oplacone' ? 'text-emerald-600' : 'text-amber-600'}`}>
                               {order.paymentStatus === 'oplacone' ? '● Opłacone' : '● Do rozliczenia'}
                             </span>
                           </div>
@@ -544,7 +551,8 @@ export const DashboardView: React.FC = () => {
                   o => o.id === bay.currentOrderId || (o.repairBayId === bay.id && o.status !== 'zakonczone')
                 );
                 const vehicle = activeOrder ? getVehicle(activeOrder.vehicleId) : undefined;
-                const isOccupied = bay.status === 'zajete' || !!activeOrder;
+                const isMaintenance = bay.status === 'konserwacja';
+                const isOccupied = !isMaintenance && (bay.status === 'zajete' || !!activeOrder);
 
                 return (
                   <div
@@ -556,7 +564,9 @@ export const DashboardView: React.FC = () => {
                   >
                     <div className="min-w-0">
                       <div className="font-bold text-slate-800 truncate">{bay.name}</div>
-                      {isOccupied && vehicle ? (
+                      {isMaintenance ? (
+                        <div className="text-[11px] text-amber-600 mt-0.5">Wyłączone (serwis/konserwacja)</div>
+                      ) : isOccupied && vehicle ? (
                         <div className="text-[11px] text-slate-500 mt-0.5 truncate">
                           {vehicle.make} {vehicle.model} • <span className="font-mono font-bold text-slate-700">{vehicle.plateNumber}</span>
                         </div>
@@ -565,13 +575,15 @@ export const DashboardView: React.FC = () => {
                       )}
                     </div>
                     <span
-                      className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                        isOccupied
+                      className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                        isMaintenance
+                          ? 'bg-slate-100 text-slate-600 border-slate-300'
+                          : isOccupied
                           ? 'bg-orange-50 text-orange-700 border-orange-200'
                           : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       }`}
                     >
-                      {isOccupied ? 'Zajęte' : 'Wolne'}
+                      {isMaintenance ? 'Konserwacja' : isOccupied ? 'Zajęte' : 'Wolne'}
                     </span>
                   </div>
                 );
@@ -586,12 +598,14 @@ export const DashboardView: React.FC = () => {
                 <User className="w-4 h-4 text-brand-600" />
                 Obłożenie mechaników
               </h3>
-              <button
-                onClick={() => setCurrentView('reports')}
-                className="text-xs font-bold text-brand-600 hover:text-brand-700"
-              >
-                Raport
-              </button>
+              {!isMechanic && (
+                <button
+                  onClick={() => setCurrentView('reports')}
+                  className="text-xs font-bold text-brand-600 hover:text-brand-700"
+                >
+                  Raport
+                </button>
+              )}
             </div>
             <div className="divide-y divide-slate-100">
               {mechanics.map(m => {
@@ -611,7 +625,7 @@ export const DashboardView: React.FC = () => {
                       </div>
                     </div>
                     <span className="shrink-0 font-mono font-bold text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200">
-                      {count} {count === 1 ? 'auto' : 'auta'}
+                      {count} {pluralizePl(count, 'auto', 'auta', 'aut')}
                     </span>
                   </div>
                 );

@@ -169,7 +169,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ autoFocus, onNavigat
               return (
                 <React.Fragment key={`${r.kind}-${r.id}`}>
                   {showHeader && (
-                    <div className="px-4 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <div className="px-4 pt-3 pb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
                       {groupLabel[r.kind]}
                     </div>
                   )}
@@ -189,7 +189,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ autoFocus, onNavigat
                       <span className="block text-xs text-slate-500 truncate">{r.subtitle}</span>
                     </span>
                     {r.kind === 'order' && r.badge && (
-                      <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">{r.badge}</span>
+                      <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">{r.badge}</span>
                     )}
                   </button>
                 </React.Fragment>

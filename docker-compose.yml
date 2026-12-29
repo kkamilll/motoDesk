@@ -1,0 +1,18 @@
+services:
+  motodesk:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/workshop.db
+      # Caddy lub Nginx na serwerze to jeden pośrednik przed kontenerem
+      TRUST_PROXY: "1"
+    ports:
+      # Tylko lokalnie: z internetu wchodzi się przez HTTPS
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - motodesk_data:/app/data
+
+volumes:
+  motodesk_data:

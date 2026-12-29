@@ -3,6 +3,7 @@ import { useWorkshop } from '../../context/WorkshopContext';
 import { LicensePlate } from '../Common/LicensePlate';
 import { OrderCard } from './OrderCard';
 import { formatCurrency, formatDate, STATUS_CONFIG, PRIORITY_CONFIG } from '../../utils/formatters';
+import { orderMatches } from '../../utils/orderSearch';
 import {
   Printer,
   ChevronRight,
@@ -21,9 +22,10 @@ export const OrdersList: React.FC = () => {
     getBay,
     setSelectedOrderId,
     setPrintingOrderId,
-    setIsNewOrderOpen,
+    openNewOrder,
     searchQuery,
-    setSearchQuery
+    setSearchQuery,
+    canManage
   } = useWorkshop();
 
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -31,21 +33,7 @@ export const OrdersList: React.FC = () => {
   const filteredOrders = orders.filter(order => {
     if (statusFilter !== 'all' && order.status !== statusFilter) return false;
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const customer = getCustomer(order.customerId);
-      const vehicle = getVehicle(order.vehicleId);
-
-      const matchNum = order.orderNumber.toLowerCase().includes(q);
-      const matchCust = customer?.name.toLowerCase().includes(q) || customer?.phone.includes(q);
-      const matchPlate = vehicle?.plateNumber.toLowerCase().includes(q);
-      const matchMake = vehicle ? `${vehicle.make} ${vehicle.model}`.toLowerCase().includes(q) : false;
-      const matchVin = vehicle?.vin.toLowerCase().includes(q);
-
-      if (!matchNum && !matchCust && !matchPlate && !matchMake && !matchVin) return false;
-    }
-
-    return true;
+    return orderMatches(order, searchQuery, getCustomer(order.customerId), getVehicle(order.vehicleId));
   });
 
   return (
@@ -81,13 +69,15 @@ export const OrdersList: React.FC = () => {
           </div>
         </div>
 
-        <button
-          onClick={() => setIsNewOrderOpen(true)}
-          className="flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm active:scale-95 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Nowe Zlecenie</span>
-        </button>
+        {canManage && (
+          <button
+            onClick={() => openNewOrder()}
+            className="flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm active:scale-95 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Nowe zlecenie</span>
+          </button>
+        )}
       </div>
 
       {/* MOBILE VIEW (< md): Responsive Cards */}
@@ -160,7 +150,7 @@ export const OrdersList: React.FC = () => {
                               {vehicle ? `${vehicle.make} ${vehicle.model}` : '—'}
                             </div>
                             <div className="text-[11px] text-slate-400 font-mono">
-                              VIN: {vehicle?.vin?.slice(0, 11)}...
+                              {vehicle?.vin ? `VIN: ${vehicle.vin}` : ''}
                             </div>
                           </div>
                         </div>

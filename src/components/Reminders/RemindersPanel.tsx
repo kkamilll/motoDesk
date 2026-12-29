@@ -30,7 +30,8 @@ export const RemindersPanel: React.FC = () => {
     getVehicle,
     getCustomer,
     settings,
-    showToast
+    showToast,
+    canManage
   } = useWorkshop();
 
   const [isAdding, setIsAdding] = useState(false);
@@ -267,7 +268,7 @@ export const RemindersPanel: React.FC = () => {
                   </button>
                   {customer?.email && (
                     <a
-                      href={`mailto:${customer.email}?subject=${mailSubject}&body=${mailBody}`}
+                      href={`mailto:${encodeURIComponent(customer.email)}?subject=${mailSubject}&body=${mailBody}`}
                       onClick={() => void updateReminder(rem.id, { status: 'wyslane' })}
                       className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl transition-colors whitespace-nowrap"
                     >
@@ -285,14 +286,18 @@ export const RemindersPanel: React.FC = () => {
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Gotowe</span>
                   </button>
-                  <button
-                    onClick={() => void deleteReminder(rem.id)}
-                    className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-slate-200 sm:border-transparent"
-                    title="Usuń przypomnienie"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span className="sm:hidden text-xs font-semibold">Usuń przypomnienie</span>
-                  </button>
+                  {canManage && (
+                    <button
+                      onClick={() => {
+                        if (window.confirm(`Usunąć przypomnienie „${rem.title}”?`)) void deleteReminder(rem.id);
+                      }}
+                      className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-slate-200 sm:border-transparent"
+                      title="Usuń przypomnienie"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span className="sm:hidden text-xs font-semibold">Usuń przypomnienie</span>
+                    </button>
+                  )}
                 </div>
               </div>
             );

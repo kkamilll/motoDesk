@@ -1,16 +1,13 @@
 import React, { useState } from 'react';
 import { useWorkshop } from '../../context/WorkshopContext';
 import { LicensePlate } from '../Common/LicensePlate';
-import { formatCurrency, STATUS_CONFIG } from '../../utils/formatters';
+import { PageHeader } from '../Common/PageHeader';
+import { formatCurrency, pluralize, STATUS_CONFIG } from '../../utils/formatters';
 import {
   Wrench,
   Car,
-  CheckCircle,
-  AlertOctagon,
-  Settings,
   Phone,
   User,
-  Clock,
   ArrowRight,
   Plus,
   Trash2
@@ -25,62 +22,51 @@ const BAY_TYPE_LABELS: Record<RepairBay['type'], string> = {
   elektryka: 'Elektryka / EV'
 };
 
+const STATUS_META: Record<RepairBay['status'], { label: string; dot: string }> = {
+  wolne: { label: 'Wolne', dot: 'bg-emerald-500' },
+  zajete: { label: 'Zajęte', dot: 'bg-brand-500' },
+  konserwacja: { label: 'Konserwacja', dot: 'bg-slate-400' }
+};
+
 export const BaysView: React.FC = () => {
-  const { bays, updateBay, addBay, deleteBay, orders, getVehicle, getCustomer, getMechanic, mechanics, setSelectedOrderId, currentUser } =
+  const { bays, updateBay, addBay, deleteBay, orders, getVehicle, getMechanic, mechanics, setSelectedOrderId, isAdmin } =
     useWorkshop();
-  const isAdmin = currentUser?.role === 'admin';
   const [newBayName, setNewBayName] = useState('');
   const [newBayType, setNewBayType] = useState<RepairBay['type']>('podnosnik_kolumnowy');
 
   const handleAddBay = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newBayName.trim()) return;
-    await addBay({ name: newBayName.trim(), type: newBayType });
-    setNewBayName('');
+    try {
+      await addBay({ name: newBayName.trim(), type: newBayType });
+      setNewBayName('');
+    } catch {
+      // komunikat pokazał już kontekst
+    }
   };
 
   return (
     <div className="space-y-6">
-      {/* Bays Header with Workshop Photography */}
-      <div className="relative overflow-hidden bg-slate-900 text-white border border-slate-800 p-5 sm:p-6 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-md">
-        <img
-          src="/images/hero-workshop.jpg"
-          alt="Hala warsztatowa"
-          className="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/80 to-slate-900/60 pointer-events-none" />
-        <div className="relative z-10">
-          <h2 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
-            <Wrench className="w-5 h-5 text-brand-400" />
-            Stanowiska
-          </h2>
-        </div>
-
-        <div className="relative z-10 flex flex-wrap items-center gap-2 text-xs">
-          <span className="flex items-center gap-1.5 text-emerald-300 bg-emerald-950/80 border border-emerald-700/80 px-3 py-1.5 rounded-xl font-bold">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            Wolne: {bays.filter(b => b.status === 'wolne').length}
+      <PageHeader title="Stanowiska" subtitle="Co stoi na hali i kto nad tym pracuje">
+        {(['wolne', 'zajete', 'konserwacja'] as const).map(status => (
+          <span
+            key={status}
+            className="flex items-center gap-1.5 bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold"
+          >
+            <span className={`w-2 h-2 rounded-full ${STATUS_META[status].dot}`} />
+            {STATUS_META[status].label}: {bays.filter(b => b.status === status).length}
           </span>
-          <span className="flex items-center gap-1.5 text-orange-300 bg-orange-950/80 border border-orange-700/80 px-3 py-1.5 rounded-xl font-bold">
-            <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
-            Zajęte: {bays.filter(b => b.status === 'zajete').length}
-          </span>
-          <span className="flex items-center gap-1.5 text-slate-300 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl font-bold">
-            <span className="w-2 h-2 rounded-full bg-slate-400" />
-            Konserwacja: {bays.filter(b => b.status === 'konserwacja').length}
-          </span>
-        </div>
-      </div>
+        ))}
+      </PageHeader>
 
       {/* Grid of Workshop Bays */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {bays.map((bay, idx) => {
-          const activeOrder = orders.find(o => o.id === bay.currentOrderId || (o.repairBayId === bay.id && o.status !== 'zakonczone'));
+          const activeOrder = orders.find(o => o.id === bay.currentOrderId);
           const vehicle = activeOrder ? getVehicle(activeOrder.vehicleId) : undefined;
-          const customer = activeOrder ? getCustomer(activeOrder.customerId) : undefined;
           const mechanic = activeOrder ? getMechanic(activeOrder.assignedMechanicId) : undefined;
 
-          const isOccupied = bay.status === 'zajete' || !!activeOrder;
+          const isOccupied = bay.status === 'zajete';
           const isMaintenance = bay.status === 'konserwacja';
 
           return (
@@ -103,11 +89,11 @@ export const BaysView: React.FC = () => {
                   </div>
 
                   <span
-                    className={`text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full border ${
+                    className={`text-[11px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full border ${
                       isMaintenance
                         ? 'bg-slate-100 text-slate-500 border-slate-300'
                         : isOccupied
-                        ? 'bg-orange-50 text-brand-700 border-orange-200 animate-pulse'
+                        ? 'bg-orange-50 text-brand-700 border-orange-200'
                         : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     }`}
                   >
@@ -122,7 +108,7 @@ export const BaysView: React.FC = () => {
                       <span className="font-mono text-xs font-bold text-brand-600">
                         {activeOrder.orderNumber}
                       </span>
-                      <span className={`text-[10px] px-2 py-0.5 rounded border ${STATUS_CONFIG[activeOrder.status].bg} ${STATUS_CONFIG[activeOrder.status].text} ${STATUS_CONFIG[activeOrder.status].border}`}>
+                      <span className={`text-[11px] px-2 py-0.5 rounded border ${STATUS_CONFIG[activeOrder.status].bg} ${STATUS_CONFIG[activeOrder.status].text} ${STATUS_CONFIG[activeOrder.status].border}`}>
                         {STATUS_CONFIG[activeOrder.status].label}
                       </span>
                     </div>
@@ -158,7 +144,7 @@ export const BaysView: React.FC = () => {
                   </div>
                 ) : (
                   <div className="py-8 flex flex-col items-center justify-center border-2 border-dashed border-slate-200 rounded-2xl text-slate-500 text-xs">
-                    <Car className="w-8 h-8 text-slate-700 mb-2 stroke-1" />
+                    <Car className="w-8 h-8 text-slate-400 mb-2 stroke-1" />
                     <span>Wolne</span>
                   </div>
                 )}
@@ -177,8 +163,8 @@ export const BaysView: React.FC = () => {
                 ) : (
                   <div className="flex gap-2 w-full">
                     <button
-                      onClick={() => updateBay(bay.id, { status: bay.status === 'konserwacja' ? 'wolne' : 'konserwacja' })}
-                      className="flex-1 py-1.5 bg-slate-100 hover:bg-slate-100 text-slate-500 hover:text-slate-800 text-xs font-medium rounded-xl transition-colors"
+                      onClick={() => void updateBay(bay.id, { status: bay.status === 'konserwacja' ? 'wolne' : 'konserwacja' })}
+                      className="flex-1 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 text-xs font-medium rounded-xl transition-colors"
                     >
                       {bay.status === 'konserwacja' ? 'Zakończ konserwację' : 'Konserwacja'}
                     </button>
@@ -273,7 +259,7 @@ export const BaysView: React.FC = () => {
                 <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200">
                   <span className="text-slate-500">Aktywne naprawy:</span>
                   <span className="font-bold font-mono px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-900">
-                    {activeRepairs.length} {activeRepairs.length === 1 ? 'auto' : 'auta'}
+                    {pluralize(activeRepairs.length, 'auto', 'auta', 'aut')}
                   </span>
                 </div>
               </div>

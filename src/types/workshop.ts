@@ -108,6 +108,8 @@ export interface OrderPhoto {
   caption?: string;
   uploadedBy: string;
   createdAt: string;
+  /** Pełny obraz — tylko w wersji demo; serwer zwraca go osobno. */
+  image?: string;
 }
 
 /** Zakończony odcinek pracy zmierzony licznikiem czasu. */
