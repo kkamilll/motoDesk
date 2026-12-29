@@ -31,7 +31,7 @@ export interface NewOrderPreset {
   vehicleId?: string;
 }
 
-/** Protokół można aktualizować polami — serwer uzupełnia brakujące z zapisanego zlecenia. */
+/** Protokół można aktualizować polami - serwer uzupełnia brakujące z zapisanego zlecenia. */
 export type OrderUpdates = Omit<Partial<RepairOrder>, 'inspection'> & {
   inspection?: Partial<RepairOrder['inspection']>;
 };

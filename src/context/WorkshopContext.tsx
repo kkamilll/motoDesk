@@ -219,7 +219,7 @@ export const WorkshopProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       await apiRequest('/api/auth/logout', { method: 'POST' });
     } catch (err) {
-      // Bez odpowiedzi serwera ciasteczko sesji nadal działa — nie udajemy, że wylogowano
+      // Bez odpowiedzi serwera ciasteczko sesji nadal działa - nie udajemy, że wylogowano
       reportError(err, 'Nie udało się wylogować.');
       return;
     }

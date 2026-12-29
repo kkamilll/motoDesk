@@ -16,7 +16,7 @@ async function start(): Promise<void> {
     console.warn(
       SETUP_TOKEN
         ? '[SETUP] Brak kont. Otwórz /panel i utwórz administratora, podając klucz SETUP_TOKEN.'
-        : '[SETUP] Brak kont i brak SETUP_TOKEN — ustaw SETUP_TOKEN lub DEFAULT_ADMIN_EMAIL/DEFAULT_ADMIN_PASSWORD, aby móc się zalogować.'
+        : '[SETUP] Brak kont i brak SETUP_TOKEN - ustaw SETUP_TOKEN lub DEFAULT_ADMIN_EMAIL/DEFAULT_ADMIN_PASSWORD, aby móc się zalogować.'
     );
   }
 
@@ -28,7 +28,7 @@ async function start(): Promise<void> {
   });
 
   function shutdown(signal: string): void {
-    console.log(`Otrzymano ${signal} — zamykanie serwera i bazy ${repo.engine}...`);
+    console.log(`Otrzymano ${signal} - zamykanie serwera i bazy ${repo.engine}...`);
     server.close(() => {
       void closeDatabase().finally(() => process.exit(0));
     });

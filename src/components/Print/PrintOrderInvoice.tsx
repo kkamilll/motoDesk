@@ -110,9 +110,9 @@ export const PrintOrderInvoice: React.FC = () => {
             {customer?.isCompany && customer.nip && (
               <div className="text-[11px] text-slate-700">NIP: {customer.nip}</div>
             )}
-            <div className="text-[11px] text-slate-700">Adres: {customer?.address || '—'}</div>
-            <div className="text-[11px] text-slate-700">Tel: {customer?.phone || '—'}</div>
-            <div className="text-[11px] text-slate-700">E-mail: {customer?.email || '—'}</div>
+            <div className="text-[11px] text-slate-700">Adres: {customer?.address || '-'}</div>
+            <div className="text-[11px] text-slate-700">Tel: {customer?.phone || '-'}</div>
+            <div className="text-[11px] text-slate-700">E-mail: {customer?.email || '-'}</div>
           </div>
 
           {/* Vehicle */}

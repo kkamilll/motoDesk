@@ -65,7 +65,7 @@ export const RemindersPanel: React.FC = () => {
   };
 
   const handleCopySms = async (remId: string, customerName: string, vehicleLabel: string, plate: string, remTitle: string, date: string) => {
-    const text = `Dzień dobry ${customerName.split(' ')[0]}! Przypominamy o terminie (${date}): ${remTitle} dla pojazdu ${vehicleLabel} (${plate}). Zapraszamy do kontaktu: ${settings.phone} — ${settings.workshopName}.`;
+    const text = `Dzień dobry ${customerName.split(' ')[0]}! Przypominamy o terminie (${date}): ${remTitle} dla pojazdu ${vehicleLabel} (${plate}). Zapraszamy do kontaktu: ${settings.phone} - ${settings.workshopName}.`;
     try {
       await navigator.clipboard.writeText(text);
       showToast('Skopiowano treść SMS i oznaczono jako wysłane!');

@@ -11,7 +11,7 @@ export default {
         mono: ['"JetBrains Mono Variable"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
-        // Ciepły "ember" pomarańcz — kolor marki
+        // Ciepły "ember" pomarańcz - kolor marki
         brand: {
           50: '#fff5ef',
           100: '#ffe8d9',
@@ -25,7 +25,7 @@ export default {
           900: '#7a2911',
           950: '#421206',
         },
-        // Głęboki grafitowo-granatowy — tła ciemnych paneli
+        // Głęboki grafitowo-granatowy - tła ciemnych paneli
         ink: {
           700: '#1c2740',
           800: '#141d31',

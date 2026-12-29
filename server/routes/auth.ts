@@ -49,7 +49,7 @@ export function createAuthRouter(requireAuth: RequestHandler, authLimiter: Reque
 
   router.get('/setup-status', async (_req, res) => {
     const repo = getRepo();
-    // Podpowiedź loginu wyłącznie lokalnie — w produkcji nie ujawniamy żadnych kont
+    // Podpowiedź loginu wyłącznie lokalnie - w produkcji nie ujawniamy żadnych kont
     const devLogin = IS_PROD ? undefined : (await repo.listUsers()).find(u => u.role === 'admin')?.email;
     res.json({
       needsSetup: (await repo.countUsers()) === 0,

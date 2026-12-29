@@ -437,7 +437,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[
-              { step: '01', title: 'Umawiasz wizytę', desc: 'Online w 30 sekund lub telefonicznie — bez zbędnego czekania w kolejce.' },
+              { step: '01', title: 'Umawiasz wizytę', desc: 'Online w 30 sekund lub telefonicznie - bez zbędnego czekania w kolejce.' },
               { step: '02', title: 'Przyjęcie i diagnoza', desc: 'Sporządzamy protokół stanu auta i rzetelnie diagnozujemy przyczynę usterki.' },
               { step: '03', title: 'Kosztorys na telefon', desc: 'Otrzymujesz link ze szczegółową wyceną. Naprawiamy dopiero po Twojej akceptacji.' },
               { step: '04', title: 'Odbiór z raportem', desc: 'Dostajesz auto po kontroli jakości wraz z pełnym wykazem prac, części i zaleceń.' }
@@ -465,7 +465,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 Umów wizytę w naszym warsztacie
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Wypełnij krótki formularz — Twoje zgłoszenie trafi bezpośrednio do naszego doradcy serwisowego,
+                Wypełnij krótki formularz - Twoje zgłoszenie trafi bezpośrednio do naszego doradcy serwisowego,
                 który potwierdzi dogodną godzinę przyjęcia auta.
               </p>
             </div>

@@ -11,7 +11,7 @@ import { initTheme } from './theme';
 
 initTheme();
 
-// Błędy akcji są już pokazywane jako toast w WorkshopContext — nie zaśmiecaj konsoli
+// Błędy akcji są już pokazywane jako toast w WorkshopContext - nie zaśmiecaj konsoli
 // "Uncaught (in promise)" dla wywołań typu `void updateOrder(...)` bez własnego catch.
 window.addEventListener('unhandledrejection', (event) => {
   if (event.reason instanceof ApiError && event.reason.handled) {

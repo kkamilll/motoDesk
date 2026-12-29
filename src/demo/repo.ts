@@ -65,7 +65,7 @@ export function saveState(): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    /* tryb prywatny lub brak miejsca — demo działa dalej, ale bez zapisu */
+    /* tryb prywatny lub brak miejsca - demo działa dalej, ale bez zapisu */
   }
 }
 

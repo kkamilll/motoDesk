@@ -472,7 +472,7 @@ const DEMO_ORDERS: RepairOrder[] = [
       'Kontrolka zużycia klocków hamulcowych zapalona wczoraj'
     ],
     diagnosis: 'Zwichrowana prawa przednia tarcza hamulcowa (bicie osiowe 0.12mm przy normie do 0.03mm). Klocki przód zużyte do czujnika (2mm okładziny). Zaciski wymagają czyszczenia prowadnic.',
-    workPerformed: 'Zdemontowano zaciski i stare tarcze hamulcowe. Oczyszczono piasty do czystego metalu i zmierzono bicie piast (0.01mm — w normie). Zamontowano nowe tarcze ATE 348mm. Oczekiwanie na dostawę klocków ATE Ceramic i czujnika zużycia.',
+    workPerformed: 'Zdemontowano zaciski i stare tarcze hamulcowe. Oczyszczono piasty do czystego metalu i zmierzono bicie piast (0.01mm - w normie). Zamontowano nowe tarcze ATE 348mm. Oczekiwanie na dostawę klocków ATE Ceramic i czujnika zużycia.',
     recommendations: 'Przez pierwsze 300 km unikać gwałtownego hamowania w celu prawidłowego ułożenia klocków i tarcz.',
     laborItems: [
       { id: 'l1', description: 'Wymiana tarcz i klocków hamulcowych przód + czyszczenie zacisków', hours: 2.5, ratePerHour: 200, total: 500 },
@@ -564,7 +564,7 @@ const DEMO_ORDERS: RepairOrder[] = [
       'Komunikat klocków z tyłu'
     ],
     diagnosis: 'Zatarta rolka napinacza paska wielorowkowego, uszkodzone sprzęgiełko alternatora. Klocki hamulcowe tył zużyte do 1.5mm.',
-    workPerformed: 'Wymieniono kompletny zestaw paska osprzętu z napinaczem i rolkami Gates oraz zamontowano nowy alternator Valeo 180A. Sprawdzono ładowanie pod pełnym obciążeniem (14.3V — idealne). Wprowadzono elektryczny hamulec postojowy w tryb serwisowy, oczyszczono prowadnice zacisków i założono nowe klocki tylne Bosch. Wykonano jazdę próbną.',
+    workPerformed: 'Wymieniono kompletny zestaw paska osprzętu z napinaczem i rolkami Gates oraz zamontowano nowy alternator Valeo 180A. Sprawdzono ładowanie pod pełnym obciążeniem (14.3V - idealne). Wprowadzono elektryczny hamulec postojowy w tryb serwisowy, oczyszczono prowadnice zacisków i założono nowe klocki tylne Bosch. Wykonano jazdę próbną.',
     recommendations: 'Pojazd w pełni sprawny do długich tras. Kontrola napięcia paska przy kolejnym serwisie olejowym.',
     laborItems: [
       { id: 'l1', description: 'Wymiana paska wielorowkowego z kompletem rolek i napinaczem', hours: 2.0, ratePerHour: 180, total: 360 },
@@ -640,7 +640,7 @@ const REFERENCE_DAY = Date.UTC(2024, 10, 8);
 const DAY_MS = 86_400_000;
 
 /**
- * Zwraca kopię danych demo z datami przesuniętymi tak, by dzień odniesienia wypadał dzisiaj —
+ * Zwraca kopię danych demo z datami przesuniętymi tak, by dzień odniesienia wypadał dzisiaj -
  * dzięki temu kalendarz, przypomnienia i finanse zawsze pokazują aktualny przykład.
  */
 function buildDemoData(now = new Date()) {

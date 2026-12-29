@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { WorkshopRepository } from './db/index.js';
 import { buildExportPayload } from './services/exportData.js';
 
-/** Nazwa pliku kopii — ścisły wzorzec chroni przed path traversal przy pobieraniu. */
+/** Nazwa pliku kopii - ścisły wzorzec chroni przed path traversal przy pobieraniu. */
 const BACKUP_NAME_RE = /^backup-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(?:-[a-z0-9-]{1,30})?\.json$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -62,7 +62,7 @@ export async function createBackup(repo: WorkshopRepository, label?: string): Pr
   const payload = await buildExportPayload(repo);
   const tmp = path.join(dir, `${name}.tmp`);
   fs.writeFileSync(tmp, JSON.stringify(payload), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmp, path.join(dir, name)); // zapis atomowy — brak uciętych plików po awarii
+  fs.renameSync(tmp, path.join(dir, name)); // zapis atomowy - brak uciętych plików po awarii
   pruneOldBackups();
   const st = fs.statSync(path.join(dir, name));
   return { name, size: st.size, createdAt: st.mtime.toISOString() };

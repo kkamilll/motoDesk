@@ -41,7 +41,7 @@ export function orderTotals(laborItems: LaborItem[], partItems: OrderPartItem[])
 
 /**
  * Kolejny numer zlecenia w formacie WZ/RRRR/MM/NNN, liczony od najwyższego istniejącego
- * numeru w miesiącu — usunięcie zlecenia nie powoduje zdublowania numeru.
+ * numeru w miesiącu - usunięcie zlecenia nie powoduje zdublowania numeru.
  */
 async function nextOrderNumber(now: Date): Promise<string> {
   const prefix = `WZ/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/`;
@@ -89,7 +89,7 @@ function stockDelta(before: OrderPartItem[], after: OrderPartItem[]): Map<string
   return delta;
 }
 
-/** Odrzuca zmianę, jeśli w magazynie nie ma tylu sztuk — inaczej zwrot części zawyżałby stan. */
+/** Odrzuca zmianę, jeśli w magazynie nie ma tylu sztuk - inaczej zwrot części zawyżałby stan. */
 export async function assertStockAvailable(before: OrderPartItem[], after: OrderPartItem[]): Promise<void> {
   for (const [id, consumed] of stockDelta(before, after)) {
     if (consumed <= 0) continue;
@@ -114,7 +114,7 @@ export async function syncStock(before: OrderPartItem[], after: OrderPartItem[])
   return changed;
 }
 
-/** Stanowisko faktycznie zajmowane przez zlecenie — wydane auto już go nie blokuje. */
+/** Stanowisko faktycznie zajmowane przez zlecenie - wydane auto już go nie blokuje. */
 function heldBay(order: RepairOrder | undefined): string | undefined {
   return order && order.status !== 'zakonczone' ? order.repairBayId : undefined;
 }

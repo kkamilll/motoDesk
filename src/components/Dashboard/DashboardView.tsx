@@ -150,7 +150,7 @@ export const DashboardView: React.FC = () => {
                   Nowe rezerwacje ze strony internetowej ({pendingBookings.length})
                 </h2>
                 <p className="text-xs text-sky-700">
-                  Klienci wysłali prośbę o wizytę — oddzwoń lub zamień w zlecenie jednym kliknięciem.
+                  Klienci wysłali prośbę o wizytę - oddzwoń lub zamień w zlecenie jednym kliknięciem.
                 </p>
               </div>
             </div>
@@ -174,7 +174,7 @@ export const DashboardView: React.FC = () => {
                     {b.plateNumber && <span className="font-mono font-bold text-slate-600">({b.plateNumber})</span>}
                   </div>
                   <p className="text-slate-600 pt-1">
-                    <strong>{b.serviceType}</strong>{b.notes ? ` — ${b.notes}` : ''}
+                    <strong>{b.serviceType}</strong>{b.notes ? ` - ${b.notes}` : ''}
                   </p>
                 </div>
 
@@ -282,7 +282,7 @@ export const DashboardView: React.FC = () => {
 
       {/* Core KPIs */}
       <div className={`grid grid-cols-2 ${isMechanic ? 'lg:grid-cols-2' : 'lg:grid-cols-4'} gap-3 sm:gap-4`}>
-        {/* Kafel wyróżniony — ciemny, z poświatą marki */}
+        {/* Kafel wyróżniony - ciemny, z poświatą marki */}
         <button
           type="button"
           onClick={() => setCurrentView('orders')}
@@ -441,7 +441,7 @@ export const DashboardView: React.FC = () => {
                         </div>
                         <div className="flex items-center gap-1.5 font-bold text-sky-700">
                           <MapPin className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate" title={bay ? bay.name : 'Na parkingu — czeka na stanowisko'}>{bay ? bay.name : 'Na parkingu'}</span>
+                          <span className="truncate" title={bay ? bay.name : 'Na parkingu - czeka na stanowisko'}>{bay ? bay.name : 'Na parkingu'}</span>
                         </div>
                         <div className="flex items-center gap-1.5 text-slate-700 font-semibold">
                           <Wrench className="w-3.5 h-3.5 text-brand-600 shrink-0" />

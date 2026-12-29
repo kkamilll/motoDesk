@@ -75,7 +75,7 @@ export function createOrdersRouter(): Router {
       if (order.status === 'zakonczone' && order.activeTimer) {
         throw new HttpError(409, 'Najpierw zatrzymaj licznik czasu pracy, potem zakończ zlecenie.');
       }
-      // Zmiana kwoty po akceptacji klienta unieważnia akceptację — klient musi zatwierdzić nowy kosztorys.
+      // Zmiana kwoty po akceptacji klienta unieważnia akceptację - klient musi zatwierdzić nowy kosztorys.
       if (existing.customerApproved && order.grandTotal !== existing.grandTotal) {
         order.customerApproved = false;
         order.customerApprovedAt = undefined;

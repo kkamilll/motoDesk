@@ -5,7 +5,7 @@ import { useEscapeKey } from '../../hooks';
 export const inputClass =
   'w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-brand-500';
 
-/** Etykieta połączona z polem — kliknięcie w opis ustawia kursor w polu. */
+/** Etykieta połączona z polem - kliknięcie w opis ustawia kursor w polu. */
 export const Field: React.FC<{ label: string; className?: string; children: React.ReactNode }> = ({
   label,
   className = '',

@@ -51,7 +51,7 @@ export function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-/** Data (RRRR-MM-DD, opcjonalnie z godziną) albo '' — zły tekst wywracałby widoki kalendarza. */
+/** Data (RRRR-MM-DD, opcjonalnie z godziną) albo '' - zły tekst wywracałby widoki kalendarza. */
 export function cleanDate(val: unknown): string {
   const text = cleanString(val, 40);
   return /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/.test(text) && !Number.isNaN(Date.parse(text)) ? text : '';
@@ -268,7 +268,7 @@ export function sanitizeOrderPatch(
   return patch;
 }
 
-/** O zajętości stanowiska decydują zlecenia — ręcznie można zmienić tylko nazwę i tryb konserwacji. */
+/** O zajętości stanowiska decydują zlecenia - ręcznie można zmienić tylko nazwę i tryb konserwacji. */
 export function sanitizeBayPatch(body: Record<string, unknown>, existing: RepairBay): RepairBay {
   const name = cleanString(body.name, 100) || existing.name;
   if (body.status === undefined || existing.currentOrderId) return { ...existing, name };

@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => {
     resolve: demo ? { alias: { express: fileURLToPath(new URL('./src/demo/router.ts', import.meta.url)) } } : {},
     build: {
       outDir: demo ? DEMO_DIR : 'dist',
-      // Bez wklejania plików jako data: — CSP pozwala wczytywać czcionki tylko z własnej domeny
+      // Bez wklejania plików jako data: - CSP pozwala wczytywać czcionki tylko z własnej domeny
       assetsInlineLimit: 0
     },
     server: {

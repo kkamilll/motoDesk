@@ -152,7 +152,7 @@ export function createPublicRouter(
       if (order.customerApproved) return order;
       if (order.status === 'zakonczone') throw new HttpError(400, 'To zlecenie jest już zakończone.');
       if (order.grandTotal <= 0) throw new HttpError(400, 'Kosztorys nie został jeszcze wyceniony.');
-      // Klient akceptuje dokładnie tę kwotę, którą widzi — nie późniejszą zmianę warsztatu
+      // Klient akceptuje dokładnie tę kwotę, którą widzi - nie późniejszą zmianę warsztatu
       if (seenTotal !== order.grandTotal) {
         throw new HttpError(409, 'Kosztorys zmienił się w międzyczasie. Odśwież stronę i sprawdź nową kwotę.');
       }

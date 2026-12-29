@@ -1,4 +1,4 @@
-/* Tryb ciemny panelu — przemapowanie jasnych klas Tailwind na ciemną paletę.
+/* Tryb ciemny panelu - przemapowanie jasnych klas Tailwind na ciemną paletę.
  * Działa, gdy <html> ma klasę .dark. Nowa jasna klasa użyta w panelu wymaga wpisu poniżej.
  * Elementy z klasą .keep-light (wydruk A4, tablice rejestracyjne) pozostają jasne.
  */

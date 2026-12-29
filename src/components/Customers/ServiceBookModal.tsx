@@ -66,7 +66,7 @@ export const ServiceBookModal: React.FC<{ vehicle: Vehicle; onClose: () => void 
                 Książka Serwisowa: {vehicle.make} {vehicle.model} ({vehicle.year})
               </h3>
               <p className="text-xs text-slate-300 font-mono truncate">
-                VIN: {vehicle.vin || '—'} • Przebieg: {vehicle.mileage.toLocaleString('pl-PL')} km
+                VIN: {vehicle.vin || '-'} • Przebieg: {vehicle.mileage.toLocaleString('pl-PL')} km
               </p>
             </div>
           </div>
@@ -226,7 +226,7 @@ export const ServiceBookModal: React.FC<{ vehicle: Vehicle; onClose: () => void 
           {/* Permanent Service Book Timeline */}
           <div className="space-y-3">
             <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              Zapisana historia serwisowa ({entries.length}) — archiwizowana automatycznie po naprawie
+              Zapisana historia serwisowa ({entries.length}) - archiwizowana automatycznie po naprawie
             </div>
 
             {entries.length === 0 ? (
@@ -308,7 +308,7 @@ export const ServiceBookModal: React.FC<{ vehicle: Vehicle; onClose: () => void 
 
         <div className="p-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
           <span className="text-xs text-slate-500">
-            Historia jest zapisywana trwale w bazie danych — pozostaje nawet po usunięciu starego zlecenia z tablicy.
+            Historia jest zapisywana trwale w bazie danych - pozostaje nawet po usunięciu starego zlecenia z tablicy.
           </span>
           <button
             onClick={onClose}

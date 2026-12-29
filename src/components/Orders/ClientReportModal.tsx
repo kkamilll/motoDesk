@@ -57,7 +57,7 @@ export const ClientReportModal: React.FC = () => {
                 Podsumowanie naprawy dla Klienta
               </div>
               <h2 className="text-lg sm:text-xl font-black text-white truncate">
-                {settings.workshopName} — {order.orderNumber}
+                {settings.workshopName} - {order.orderNumber}
               </h2>
             </div>
           </div>
@@ -178,7 +178,7 @@ export const ClientReportModal: React.FC = () => {
               {order.workPerformed ||
                 (order.laborItems.length > 0
                   ? 'Wykonano poniższy zakres prac serwisowych oraz wymianę wskazanych podzespołów.'
-                  : 'Prace serwisowe w toku — szczegółowy opis pojawi się po zakończeniu naprawy.')}
+                  : 'Prace serwisowe w toku - szczegółowy opis pojawi się po zakończeniu naprawy.')}
             </p>
 
             {/* Executed Services & Replaced Parts Side-by-Side */}

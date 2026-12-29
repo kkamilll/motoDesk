@@ -8,7 +8,7 @@ function readStoredTheme(): Theme {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === 'light' || stored === 'dark') return stored;
   } catch {
-    /* brak dostępu do localStorage — użyj ustawień systemu */
+    /* brak dostępu do localStorage - użyj ustawień systemu */
   }
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }

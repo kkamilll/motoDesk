@@ -243,7 +243,7 @@ export const EstimateTab: React.FC<{ order: RepairOrder }> = ({ order }) => {
               <option value="">-- Wpisz ręcznie lub wybierz z magazynu --</option>
               {inventory.map(item => (
                 <option key={item.id} value={item.id} disabled={item.stockQuantity <= 0}>
-                  {item.name} ({item.stockQuantity} {item.unit} — {formatCurrency(item.sellPrice)})
+                  {item.name} ({item.stockQuantity} {item.unit} - {formatCurrency(item.sellPrice)})
                 </option>
               ))}
             </select>

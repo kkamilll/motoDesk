@@ -20,7 +20,7 @@ import type {
   VehicleHistoryEntry
 } from '../../src/types/workshop.js';
 
-/** Ostatnie 9 cyfr — ten sam numer bywa zapisany z prefiksem +48 lub bez. */
+/** Ostatnie 9 cyfr - ten sam numer bywa zapisany z prefiksem +48 lub bez. */
 const phoneKey = (phone: string) => phone.replace(/\D/g, '').slice(-9);
 const plateKey = (plate?: string) => (plate ?? '').replace(/[\s-]/g, '').toUpperCase();
 
@@ -184,7 +184,7 @@ export function createCrmRouter(): Router {
           id: `v-${crypto.randomUUID()}`,
           customerId: customer.id,
           make: make || 'Pojazd',
-          model: model.join(' ') || '—',
+          model: model.join(' ') || '-',
           year: new Date().getFullYear(),
           vin: '',
           plateNumber: booking.plateNumber || 'BRAK',
@@ -192,7 +192,7 @@ export function createCrmRouter(): Router {
           engine: '',
           fuelType: 'Benzyna',
           color: '',
-          notes: 'Dane z rezerwacji online — uzupełnij rocznik, silnik i VIN przy przyjęciu.'
+          notes: 'Dane z rezerwacji online - uzupełnij rocznik, silnik i VIN przy przyjęciu.'
         }));
 
       const { order } = await createOrder({
@@ -200,7 +200,7 @@ export function createCrmRouter(): Router {
         vehicleId: vehicle.id,
         status: 'nowe',
         priority: 'normalny',
-        description: `${booking.serviceType}${booking.notes ? ` — ${booking.notes}` : ''}`,
+        description: `${booking.serviceType}${booking.notes ? ` - ${booking.notes}` : ''}`,
         customerIssues: [booking.notes || booking.serviceType],
         laborItems: [],
         partItems: [],

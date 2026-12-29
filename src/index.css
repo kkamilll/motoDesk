@@ -17,7 +17,7 @@
   body {
     @apply text-slate-900 min-h-screen font-sans selection:bg-brand-500 selection:text-white;
     background-color: var(--app-bg);
-    /* Plus Jakarta Sans ma bardzo wąską spację — przy małych rozmiarach słowa się zlewają */
+    /* Plus Jakarta Sans ma bardzo wąską spację - przy małych rozmiarach słowa się zlewają */
     word-spacing: 0.06em;
   }
 
@@ -67,7 +67,7 @@
   background-attachment: fixed;
 }
 
-/* ===== Karty: miękkie, wielowarstwowe cienie (niska specyficzność —
+/* ===== Karty: miękkie, wielowarstwowe cienie (niska specyficzność -
    własne klasy shadow-* w komponentach nadal wygrywają) ===== */
 :where(.bg-white.rounded-2xl.border),
 :where(.bg-white.rounded-xl.border-slate-200),

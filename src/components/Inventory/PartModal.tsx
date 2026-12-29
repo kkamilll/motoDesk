@@ -40,7 +40,7 @@ export const PartModal: React.FC<{ item?: InventoryItem; onClose: () => void }> 
       sellPrice: Number(form.sellPrice) || 0
     };
     if (!item) await addInventoryItem({ ...data, stockQuantity: Number(stockQuantity) || 0 });
-    // Stan wysyłamy tylko po zmianie — inaczej cofnęlibyśmy zużycie zapisane w międzyczasie
+    // Stan wysyłamy tylko po zmianie - inaczej cofnęlibyśmy zużycie zapisane w międzyczasie
     else if (Number(stockQuantity) !== item.stockQuantity) {
       await updateInventoryItem(item.id, { ...data, stockQuantity: Number(stockQuantity) || 0 });
     } else await updateInventoryItem(item.id, data);

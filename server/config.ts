@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 
 export const IS_PROD = process.env.NODE_ENV === 'production';
 
-/** Reset do danych demo kasuje całą bazę — w produkcji tylko po jawnym włączeniu. */
+/** Reset do danych demo kasuje całą bazę - w produkcji tylko po jawnym włączeniu. */
 export const DEMO_RESET_ENABLED = !IS_PROD || process.env.ALLOW_DEMO_RESET === 'true';
 
 /**

@@ -90,7 +90,7 @@ export const CalendarView: React.FC = () => {
     setWeekStart(d);
   };
 
-  const rangeLabel = `${days[0].toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })} – ${days[6].toLocaleDateString(
+  const rangeLabel = `${days[0].toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })} - ${days[6].toLocaleDateString(
     'pl-PL',
     { day: 'numeric', month: 'short', year: 'numeric' }
   )}`;
@@ -153,7 +153,7 @@ export const CalendarView: React.FC = () => {
               </div>
 
               {events.length === 0 ? (
-                <div className="text-[11px] text-slate-400 px-0.5 xl:flex-1">—</div>
+                <div className="text-[11px] text-slate-400 px-0.5 xl:flex-1">-</div>
               ) : (
                 events.map(ev => {
                   const st = styles[ev.kind];

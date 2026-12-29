@@ -308,7 +308,7 @@ export const CustomerListView: React.FC = () => {
                               {[`${veh.year} r.`, veh.engine, veh.fuelType].filter(Boolean).join(' • ')}
                             </p>
                             <p className="text-[11px] font-mono text-slate-500 truncate mt-0.5">
-                              VIN: {veh.vin || '—'}
+                              VIN: {veh.vin || '-'}
                             </p>
                             <p className="text-xs text-slate-700 mt-1 font-mono">
                               Ostatni przebieg: <strong>{veh.mileage.toLocaleString('pl-PL')} km</strong>

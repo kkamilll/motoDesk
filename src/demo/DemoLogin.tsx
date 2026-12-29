@@ -9,7 +9,7 @@ const ROLES: Array<{ role: UserRole; label: string; hint: string }> = [
   { role: 'mechanik', label: 'Mechanik', hint: 'Naprawy i czas pracy' }
 ];
 
-/** Wybór roli zamiast hasła — w wersji demo nikt nie powinien wpisywać prawdziwych danych logowania. */
+/** Wybór roli zamiast hasła - w wersji demo nikt nie powinien wpisywać prawdziwych danych logowania. */
 export const DemoLogin: React.FC<{ onAuthenticated: (user: UserAccount) => void }> = ({ onAuthenticated }) => {
   const enter = async (role: UserRole) => {
     const { user } = await apiRequest<{ user: UserAccount }>('/api/auth/login', {

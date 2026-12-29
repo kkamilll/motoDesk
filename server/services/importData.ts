@@ -149,7 +149,7 @@ function parseReminder(raw: Raw): ServiceReminder {
 }
 
 /**
- * Sprawdza całą kopię zapasową, zanim cokolwiek zostanie zapisane — uszkodzony rekord
+ * Sprawdza całą kopię zapasową, zanim cokolwiek zostanie zapisane - uszkodzony rekord
  * odrzuca plik w całości, zamiast zostawić bazę zaimportowaną do połowy.
  */
 export function parseBackup(data: Raw) {

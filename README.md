@@ -6,6 +6,8 @@ Strona warsztatu samochodowego z rezerwacją wizyt i śledzeniem naprawy oraz pa
 
 **[Demo](https://kkamilll.github.io/MotoDesk/)**: fikcyjne dane, bez zakładania konta.
 
+![Panel warsztatu](docs/screenshot.png)
+
 ## Funkcje
 
 - **Strona warsztatu:** cennik, rezerwacja online, status naprawy z akceptacją kosztorysu

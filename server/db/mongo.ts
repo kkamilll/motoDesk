@@ -110,7 +110,7 @@ export async function createMongoConnection(uri: string): Promise<DatabaseConnec
       return row?.token_version ?? 1;
     },
     async updateUserRole(id, role) {
-      // Zmiana roli unieważnia sesje — nowe uprawnienia obowiązują od kolejnego logowania
+      // Zmiana roli unieważnia sesje - nowe uprawnienia obowiązują od kolejnego logowania
       await users.col.updateOne({ id }, { $set: { role }, $inc: { token_version: 1 } });
     },
     async bumpTokenVersion(id) {

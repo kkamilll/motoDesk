@@ -44,7 +44,7 @@ function writeSession(role: UserRole | null): void {
     if (role) sessionStorage.setItem(SESSION_KEY, role);
     else sessionStorage.removeItem(SESSION_KEY);
   } catch {
-    /* brak dostępu do sessionStorage — sesja trwa do odświeżenia strony */
+    /* brak dostępu do sessionStorage - sesja trwa do odświeżenia strony */
   }
 }
 

@@ -19,7 +19,7 @@ export const pluralizePl = (count: number, one: string, few: string, many: strin
 };
 
 export const formatDate = (dateStr?: string): string => {
-  if (!dateStr) return '—';
+  if (!dateStr) return '-';
   try {
     const d = new Date(dateStr);
     return new Intl.DateTimeFormat('pl-PL', {

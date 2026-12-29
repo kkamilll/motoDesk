@@ -147,7 +147,7 @@ export const OrdersList: React.FC = () => {
                           {vehicle && <LicensePlate plateNumber={vehicle.plateNumber} size="sm" />}
                           <div className="min-w-0">
                             <div className="font-bold text-slate-900 truncate">
-                              {vehicle ? `${vehicle.make} ${vehicle.model}` : '—'}
+                              {vehicle ? `${vehicle.make} ${vehicle.model}` : '-'}
                             </div>
                             <div className="text-[11px] text-slate-400 font-mono">
                               {vehicle?.vin ? `VIN: ${vehicle.vin}` : ''}
@@ -157,7 +157,7 @@ export const OrdersList: React.FC = () => {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-800">{customer?.name || '—'}</div>
+                        <div className="font-bold text-slate-800">{customer?.name || '-'}</div>
                         <div className="text-xs text-slate-500">{customer?.phone}</div>
                       </td>
 

@@ -59,7 +59,7 @@ export function createApp(): Express {
     next();
   });
 
-  // Odpowiedzi API zawierają dane osobowe — nie mogą zostać w pamięci przeglądarki ani proxy
+  // Odpowiedzi API zawierają dane osobowe - nie mogą zostać w pamięci przeglądarki ani proxy
   app.use('/api', (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();

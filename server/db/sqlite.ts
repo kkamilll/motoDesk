@@ -193,7 +193,7 @@ export function createSqliteConnection(): DatabaseConnection {
       return row?.token_version ?? 1;
     },
     async updateUserRole(id, role) {
-      // Zmiana roli unieważnia sesje — nowe uprawnienia obowiązują od kolejnego logowania
+      // Zmiana roli unieważnia sesje - nowe uprawnienia obowiązują od kolejnego logowania
       db.prepare('UPDATE users SET role = ?, token_version = token_version + 1 WHERE id = ?').run(role, id);
     },
     async bumpTokenVersion(id) {

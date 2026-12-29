@@ -14,7 +14,7 @@ function useAutoSave(value: string, onSave: (value: string) => Promise<unknown>)
 
   useEffect(() => {
     const s = state.current;
-    // Serwer obcina spacje na końcach — nie zabieramy ich komuś, kto właśnie pisze dalej
+    // Serwer obcina spacje na końcach - nie zabieramy ich komuś, kto właśnie pisze dalej
     if (s.dirty || s.latest.trim() === value.trim()) return;
     s.latest = value;
     setDraft(value);

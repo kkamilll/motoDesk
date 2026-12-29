@@ -1,4 +1,4 @@
-/* MotoDesk — service worker.
+/* MotoDesk - service worker.
  * - /api/* nigdy nie jest cache'owane (dane zawsze świeże, sesje nie wyciekają do cache).
  * - Zasoby z /assets/ (z hashem w nazwie) i ikony: cache-first.
  * - Nawigacja: sieć, a bez internetu ostatnia zapisana wersja aplikacji.

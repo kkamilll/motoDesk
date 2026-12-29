@@ -100,15 +100,15 @@ export interface InspectionProtocol {
   notes: string;
 }
 
-/** Zdjęcie z protokołu przyjęcia (bez pełnej rozdzielczości — ta jest pobierana osobno). */
+/** Zdjęcie z protokołu przyjęcia (bez pełnej rozdzielczości - ta jest pobierana osobno). */
 export interface OrderPhoto {
   id: string;
   orderId: string;
-  thumb: string; // data:image/jpeg;base64 — miniatura
+  thumb: string; // data:image/jpeg;base64 - miniatura
   caption?: string;
   uploadedBy: string;
   createdAt: string;
-  /** Pełny obraz — tylko w wersji demo; serwer zwraca go osobno. */
+  /** Pełny obraz - tylko w wersji demo; serwer zwraca go osobno. */
   image?: string;
 }
 
