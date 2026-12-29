@@ -1,14 +1,19 @@
 # Hosting
 
-Są dwie wersje aplikacji z jednego kodu:
+## Porównanie
+
+Wszystkie wersje działają z jednego kodu:
 
 | | GitHub Pages (demo) | Render + MongoDB Atlas | Własny serwer (VPS) |
 | --- | --- | --- | --- |
 | Do czego | pokazanie projektu | prawdziwy warsztat | prawdziwy warsztat |
 | Dane | fikcyjne, w przeglądarce każdego odwiedzającego | wspólna baza MongoDB | wspólna baza SQLite na dysku |
+| Zmiany w kodzie | nie | nie, wystarczy `MONGODB_URI` | nie |
 | Logowanie | wybór roli, bez hasła | konta z hasłami | konta z hasłami |
 | HTTPS | jest | jest | Caddy lub Nginx |
 | Aktualizacja | po każdym `git push` | po każdym `git push` | ręcznie |
+
+Na komputerze działa to samo co na VPS: SQLite, czyli jeden plik w katalogu `data/`, bez osobnego serwera bazy.
 
 GitHub Pages przechowuje tylko pliki i nie uruchomi serwera ani bazy. Dlatego demo wykonuje te same trasy API w przeglądarce. **Nie używaj go do prawdziwych danych:** pracownicy nie widzą zmian innych osób, a rezerwacja klienta nie dotrze do warsztatu.
 

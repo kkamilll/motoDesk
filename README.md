@@ -48,7 +48,12 @@ Wzór: [`.env.example`](.env.example).
 
 ## Hosting
 
-GitHub Pages pokazuje demo działające w przeglądarce. Prawdziwy warsztat potrzebuje serwera: Render z MongoDB Atlas (`render.yaml`) albo VPS z Dockerem (`docker-compose.yml`).
+| | Gdzie | Baza | Co trzeba zrobić |
+| --- | --- | --- | --- |
+| **Teraz** | GitHub Pages (demo) | w przeglądarce | nic, publikuje się po `git push` |
+| **Teraz** | Na komputerze | SQLite | `npm run dev` |
+| **Może być** | Render | MongoDB Atlas | podłączyć repozytorium (`render.yaml`) i ustawić `MONGODB_URI` |
+| **Może być** | Własny serwer (VPS) | SQLite | Docker, domena i HTTPS (Caddy) |
 
 Krok po kroku: [docs/hosting.md](docs/hosting.md). Plany: [TODO.md](TODO.md).
 
