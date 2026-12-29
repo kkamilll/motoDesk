@@ -38,7 +38,7 @@ Darmowy Render nie ma trwałego dysku, więc plik SQLite zniknąłby po restarci
 ## Własny serwer (VPS)
 
 ```bash
-git clone https://github.com/kkamilll/MotoDesk.git motodesk
+git clone https://github.com/kkamilll/motoDesk.git motodesk
 cd motodesk
 cp .env.example .env
 nano .env                       # wpisz JWT_SECRET i SETUP_TOKEN

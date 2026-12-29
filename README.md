@@ -1,10 +1,10 @@
 # MotoDesk
 
-[![CI](https://github.com/kkamilll/MotoDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/MotoDesk/actions/workflows/ci.yml)
+[![CI](https://github.com/kkamilll/motoDesk/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/motoDesk/actions/workflows/ci.yml)
 
 Strona warsztatu samochodowego z rezerwacją wizyt i śledzeniem naprawy oraz panel do zarządzania warsztatem.
 
-**[Demo](https://kkamilll.github.io/MotoDesk/)**: fikcyjne dane, bez zakładania konta.
+**[Demo](https://kkamilll.github.io/motoDesk/)**: fikcyjne dane, bez zakładania konta.
 
 ![Panel warsztatu](docs/screenshot.png)
 
